@@ -1,7 +1,7 @@
 Attribute VB_Name = "mdTienIch"
 Option Explicit
 
-' ===== Cong cu Phan cong nghi ca (v1.7): Tao thang moi, Them / Xoa nhan su =====
+' ===== Cong cu Phan cong nghi ca (v1.8): Tao thang moi, Them / Xoa nhan su =====
 Private Const TOP_ROW As Long = {TOP}
 Private Const BLOCK As Long = {BLOCK}
 Private Const KHO_SLOT As Long = {KHO_SLOT}
@@ -91,6 +91,22 @@ Private Function RowNote(ByVal w As Long) As Long
     RowNote = RowB1(w) + BX_SLOT + 3
 End Function
 
+' Kiem tra file co san (doc duoc duong dan co dau tieng Viet)
+Private Function FileTonTai(ByVal p As String) As Boolean
+    Dim fso As Object
+    On Error Resume Next
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    FileTonTai = fso.FileExists(p)
+    If Err.Number <> 0 Then FileTonTai = False
+End Function
+
+' Bao loi bang tieng Viet thay cho hop loi cua VBA
+Private Sub BaoLoi(ByVal so As Long, ByVal moTa As String)
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    HopThoai «Có lỗi: » & moTa & " (" & so & ")" & vbCrLf & vbCrLf & «Hãy chụp ảnh thông báo này gửi Claude.», vbCritical, TieuDe
+End Sub
+
 Private Function DangMo(ByVal tenFile As String) As Boolean
     Dim b As Workbook
     For Each b In Workbooks
@@ -126,7 +142,11 @@ End Function
 
 ' ---------- Mo file: tu den tuan ke ----------
 Public Sub DenTuanKe()
+    On Error GoTo LoiChung
     DiToiTuanKe ThisWorkbook
+    Exit Sub
+LoiChung:
+    BaoLoi Err.Number, Err.Description
 End Sub
 
 Private Sub DiToiTuanKe(wb As Workbook)
@@ -271,11 +291,12 @@ End Sub
 
 ' ================= TAO THANG MOI =================
 Public Sub TaoThangMoi()
+    On Error GoTo LoiChung
     Dim pc As Worksheet
     Dim thangCu As Long, namCu As Long, thang As Long, nam As Long
     Dim s As String, goiY As String, soCa As String, parts() As String
     Dim duongDan As String, tenFile As String
-    Dim msg As String, kq As String
+    Dim msg As String, kq As String, chon As Variant
 
     Set pc = ShPC(ThisWorkbook)
     If pc Is Nothing Then
@@ -308,17 +329,21 @@ Public Sub TaoThangMoi()
         HopThoai «Số ca phải là số.», vbExclamation, TieuDe
         Exit Sub
     End If
-    If ThisWorkbook.Path = "" Then
-        HopThoai «Hãy lưu file này vào máy trước rồi mới tạo tháng mới.», vbExclamation, TieuDe
-        Exit Sub
-    End If
     tenFile = "Nghi_Ca_T" & Format(thang, "00") & "_" & nam & ".xlsm"
-    duongDan = ThisWorkbook.Path & Application.PathSeparator & tenFile
+    If ThisWorkbook.Path = "" Or LCase(Left(ThisWorkbook.Path, 4)) = "http" Then
+        ' File chua luu hoac nam tren OneDrive/SharePoint: hoi cho luu
+        chon = Application.GetSaveAsFilename(InitialFileName:=tenFile, FileFilter:="Excel (*.xlsm), *.xlsm", Title:=«Chọn chỗ lưu file tháng mới»)
+        If VarType(chon) = vbBoolean Then Exit Sub
+        duongDan = CStr(chon)
+        tenFile = Mid(duongDan, InStrRev(duongDan, Application.PathSeparator) + 1)
+    Else
+        duongDan = ThisWorkbook.Path & Application.PathSeparator & tenFile
+    End If
     If LCase(duongDan) = LCase(ThisWorkbook.FullName) Then
         HopThoai «Tháng mới trùng với file đang mở.», vbExclamation, TieuDe
         Exit Sub
     End If
-    If Dir(duongDan) <> "" Then
+    If FileTonTai(duongDan) Then
         msg = «Đã có file » & tenFile & vbCrLf & «Để tránh ghi đè, hãy đổi tên hoặc chuyển file đó đi chỗ khác rồi bấm lại.»
         HopThoai msg, vbExclamation, TieuDe
         Exit Sub
@@ -342,6 +367,9 @@ Public Sub TaoThangMoi()
     msg = «Đã tạo xong tháng » & thang & "/" & nam & vbCrLf & duongDan & vbCrLf & vbCrLf & _
           «Người có điền Đến tuần đã được bỏ khỏi danh sách tháng mới.»
     HopThoai msg, vbInformation, TieuDe
+    Exit Sub
+LoiChung:
+    BaoLoi Err.Number, Err.Description
 End Sub
 
 ' Gom ten da xep theo tung ngay (khoa = "D" & so ngay)
@@ -419,6 +447,7 @@ End Function
 
 ' ================= THEM NHAN SU =================
 Public Sub ThemNhanSu()
+    On Error GoTo LoiChung
     Dim ds As Worksheet, t As String, tenTo As String, laKho As Boolean
     Dim ten As String, vt As String, tu As String, msg As String, kq As String
     Set ds = ShDS(ThisWorkbook)
@@ -447,6 +476,9 @@ Public Sub ThemNhanSu()
     Else
         HopThoai «Đã thêm » & ten & " (" & vt & «) vào tổ » & tenTo & ".", vbInformation, TieuDe
     End If
+    Exit Sub
+LoiChung:
+    BaoLoi Err.Number, Err.Description
 End Sub
 
 ' Them 1 nguoi. Tra ve "" neu xong, nguoc lai la loi.
@@ -499,6 +531,7 @@ End Function
 
 ' ================= XOA NHAN SU =================
 Public Sub XoaNhanSu()
+    On Error GoTo LoiChung
     Dim ds As Worksheet, r As Long, ten As String, vt As String
     Dim tl As Long, den As String, msg As String, kq As String, dem As Long
     Set ds = ShDS(ThisWorkbook)
@@ -549,6 +582,9 @@ Public Sub XoaNhanSu()
     Else
         HopThoai «Đã xóa » & ten & ".", vbInformation, TieuDe
     End If
+    Exit Sub
+LoiChung:
+    BaoLoi Err.Number, Err.Description
 End Sub
 
 ' Dem so lan nguoi o dong r (sheet Danh sach) dang co trong lich tuan
