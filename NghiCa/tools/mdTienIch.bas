@@ -1,7 +1,7 @@
 Attribute VB_Name = "mdTienIch"
 Option Explicit
 
-' ===== Cong cu Phan cong nghi ca (v1.4): Tao thang moi, Them / Xoa nhan su =====
+' ===== Cong cu Phan cong nghi ca (v1.5): Tao thang moi, Them / Xoa nhan su =====
 Private Const TOP_ROW As Long = {TOP}
 Private Const BLOCK As Long = {BLOCK}
 Private Const KHO_SLOT As Long = {KHO_SLOT}
@@ -15,6 +15,7 @@ Private Const L_K1 As Long = {L_K1}
 Private Const L_K2 As Long = {L_K2}
 Private Const L_B1 As Long = {L_B1}
 Private Const L_B2 As Long = {L_B2}
+Private Const MK As String = "040794"
 
 ' Hop thoai hien du dau tieng Viet (MsgBox/InputBox goc khong hien duoc)
 Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
@@ -158,13 +159,89 @@ Private Sub LamGon(ds As Worksheet, ByVal r1 As Long, ByVal r2 As Long, ByVal bo
     If n > 0 Then ds.Range(ds.Cells(r1, 2), ds.Cells(r1 + n - 1, 6)).Value = kq
 End Sub
 
+' ---------- Khoa lai sheet (choSua = cho to mau, them ghi chu) ----------
+Private Sub KhoaLai(ws As Worksheet, ByVal choSua As Boolean)
+    On Error Resume Next
+    If choSua Then
+        ws.Protect Password:=MK, DrawingObjects:=False, Contents:=True, Scenarios:=True, _
+            AllowFormattingCells:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True
+    Else
+        ws.Protect Password:=MK, DrawingObjects:=True, Contents:=True, Scenarios:=True, _
+            AllowFormattingColumns:=True, AllowFormattingRows:=True
+    End If
+    If Err.Number <> 0 Then
+        Err.Clear
+        ws.Protect MK
+    End If
+End Sub
+
+' ---------- Dua dinh dang o nhap ve mau chuan (dung khi tao thang moi) ----------
+Private Sub DinhDangO(rg As Range, ByVal w As Long, ByVal mau As Long)
+    With rg
+        .Font.Name = "Arial"
+        .Font.Size = 14
+        .Font.Bold = True
+        .Font.Italic = False
+        .Font.Underline = -4142
+        .Font.Strikethrough = False
+        .Font.Color = mau
+        .HorizontalAlignment = -4108
+        .VerticalAlignment = -4108
+        .ShrinkToFit = True
+        If w = 0 Then
+            .Interior.Color = RGB(237, 237, 237)
+        Else
+            .Interior.ColorIndex = -4142
+            .Columns(7).Interior.Color = RGB(255, 248, 225)
+        End If
+    End With
+End Sub
+
+Private Sub DatLaiDinhDang(wb As Workbook)
+    Dim pc As Worksheet, ds As Worksheet, w As Long, rg As Range
+    Set pc = ShPC(wb)
+    Set ds = ShDS(wb)
+    pc.Unprotect MK
+    For w = 0 To NW - 1
+        DinhDangO pc.Range(pc.Cells(RowK1(w), 3), pc.Cells(RowK1(w) + KHO_SLOT - 1, 9)), w, RGB(31, 78, 121)
+        DinhDangO pc.Range(pc.Cells(RowB1(w), 3), pc.Cells(RowB1(w) + BX_SLOT - 1, 9)), w, RGB(132, 60, 12)
+        Set rg = pc.Range(pc.Cells(RowNote(w), 3), pc.Cells(RowNote(w), 9))
+        rg.Interior.ColorIndex = -4142
+        rg.Font.Name = "Arial"
+        rg.Font.Size = 10
+        rg.Font.Bold = False
+        rg.Font.Italic = False
+        rg.Font.Underline = -4142
+        rg.Font.Strikethrough = False
+        rg.Font.Color = RGB(192, 0, 0)
+    Next w
+    KhoaLai pc, True
+    ds.Unprotect MK
+    DinhDangDS ds.Range(ds.Cells(DS_K1, 2), ds.Cells(DS_K2, 6))
+    DinhDangDS ds.Range(ds.Cells(DS_B1, 2), ds.Cells(DS_B2, 6))
+    KhoaLai ds, True
+End Sub
+
+Private Sub DinhDangDS(rg As Range)
+    rg.Interior.Color = RGB(255, 242, 204)
+    rg.Font.Name = "Arial"
+    rg.Font.Size = 11
+    rg.Font.Bold = False
+    rg.Font.Italic = False
+    rg.Font.Underline = -4142
+    rg.Font.Strikethrough = False
+    rg.Font.Color = RGB(0, 0, 0)
+    rg.Columns(2).Font.Bold = True
+    rg.Columns(5).Font.Size = 10
+End Sub
+
 ' ---------- An dong trong o sheet Lich nghi ca ----------
 Private Sub AnDongTrong(wb As Workbook)
     Dim lich As Worksheet, r As Long
     Set lich = ShLich(wb)
     If lich Is Nothing Then Exit Sub
     On Error Resume Next
-    lich.Unprotect
+    lich.Unprotect MK
     lich.Calculate
     For r = L_K1 To L_K2
         lich.Rows(r).Hidden = (Len(lich.Cells(r, 3).Text) = 0)
@@ -172,7 +249,7 @@ Private Sub AnDongTrong(wb As Workbook)
     For r = L_B1 To L_B2
         lich.Rows(r).Hidden = (Len(lich.Cells(r, 3).Text) = 0)
     Next r
-    lich.Protect AllowFormattingColumns:=True, AllowFormattingRows:=True
+    KhoaLai lich, False
 End Sub
 
 ' ================= TAO THANG MOI =================
@@ -298,6 +375,7 @@ Public Sub ChuyenThang(wbMoi As Workbook, col As Collection, ByVal thang As Long
     Next w
     LamGon ds2, DS_K1, DS_K2, True
     LamGon ds2, DS_B1, DS_B2, True
+    DatLaiDinhDang wbMoi
     AnDongTrong wbMoi
 End Sub
 
