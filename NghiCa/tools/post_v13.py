@@ -78,8 +78,8 @@ this_src = mods["ThisWorkbook"]["source"].rstrip(b"\r\n") + b"\r\nPrivate Sub Wo
 modules = [dict(name="ThisWorkbook", type="doc", source=this_src),
            dict(name="Sheet4", type="doc", source=mods["Sheet4"]["source"]),
            dict(name="Sheet2", type="doc", source=mods["Sheet2"]["source"]),
-           dict(name="shPhanCong", type="doc", source=doc_mod("shPhanCong").rstrip(b"\r\n") +
-                b"\r\nPrivate Sub Worksheet_SelectionChange(ByVal Target As Range)\r\n    On Error Resume Next\r\n    DoiAnhTheoDong Target.Row\r\nEnd Sub\r\n"),
+           dict(name="shPhanCong", type="doc", source=doc_mod("shPhanCong")),
+           dict(name="shTongHop", type="doc", source=doc_mod("shTongHop")),
            dict(name="shLich", type="doc", source=doc_mod("shLich")),
            dict(name="shDanhSach", type="doc", source=doc_mod("shDanhSach"))]
 for m in info["modules"]:

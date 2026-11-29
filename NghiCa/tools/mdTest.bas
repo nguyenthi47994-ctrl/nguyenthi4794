@@ -8,6 +8,7 @@ Public Sub ChayTest()
     Set pc = ThisWorkbook.Worksheets(«Phân công tuần»)
     kq = ThemNguoi(True, «Nguyễn Văn Test», "Test", "3")
     Print #f, "T1 them: [" & kq & "]"
+    Print #f, "T1c Tong hop dong moi: an=" & ThisWorkbook.Worksheets(«Tổng hợp»).Rows({TH_R1} + 20).Hidden & " ten=" & ThisWorkbook.Worksheets(«Tổng hợp»).Cells({TH_R1} + 20, {TH_CK}).Value
     Print #f, "T1b Lich dong moi: an=" & ThisWorkbook.Worksheets(«Lịch nghỉ ca»).Rows({L_K1} + 20).Hidden & " ten=" & ThisWorkbook.Worksheets(«Lịch nghỉ ca»).Cells({L_K1} + 20, {L_TEN}).Value
     kq = ThemNguoi(True, "X", «Bằng», "")
     Print #f, "T2 trung bao loi: " & (kq <> "")
@@ -23,6 +24,7 @@ Public Sub ChayTest()
     Print #f, "T5 dem=" & DemTrongLich(rTest)
     kq = XoaNguoi(rTest, True, "")
     Print #f, "T6 xoa han: [" & kq & "] o1=" & pc.Cells({TOP} + 6 * {BLOCK} + 3, 3).Value & " o2=[" & pc.Cells({TOP} + 6 * {BLOCK} + 4, 3).Value & "] B26=[" & ds.Cells(rTest, 3).Value & "]"
+    Print #f, "T6b Tong hop sau xoa: an=" & ThisWorkbook.Worksheets(«Tổng hợp»).Rows({TH_R1} + 20).Hidden
     kq = XoaNguoi(rHuy, False, "4")
     Print #f, "T7 nghi viec: [" & kq & "] den=" & ds.Cells(rHuy, 5).Value
     kq = XoaNguoi(rHuy, False, "9")

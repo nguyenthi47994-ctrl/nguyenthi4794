@@ -1,7 +1,7 @@
 Attribute VB_Name = "mdTienIch"
 Option Explicit
 
-' ===== Cong cu Phan cong nghi ca (v1.6): Tao thang moi, Them / Xoa nhan su =====
+' ===== Cong cu Phan cong nghi ca (v1.7): Tao thang moi, Them / Xoa nhan su =====
 Private Const TOP_ROW As Long = {TOP}
 Private Const BLOCK As Long = {BLOCK}
 Private Const KHO_SLOT As Long = {KHO_SLOT}
@@ -16,10 +16,10 @@ Private Const L_K2 As Long = {L_K2}
 Private Const L_B1 As Long = {L_B1}
 Private Const L_B2 As Long = {L_B2}
 Private Const MK As String = "040794"
-Private Const L_TEN As Long = {L_TEN}
-Private Const C_CON As Long = {C_CON}
-Private Const R_SUMT As Long = {R_SUMT}
-Private Const TEN_ANH As String = "AnhTongHop"
+Private Const TH_R1 As Long = {TH_R1}
+Private Const TH_N As Long = {TH_N}
+Private Const TH_CK As Long = {TH_CK}
+Private Const TH_CB As Long = {TH_CB}
 
 ' Hop thoai hien du dau tieng Viet (MsgBox/InputBox goc khong hien duoc)
 Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
@@ -65,6 +65,10 @@ End Function
 
 Private Function ShDS(wb As Workbook) As Worksheet
     Set ShDS = TimSheet(wb, "shDanhSach", «Danh sách»)
+End Function
+
+Private Function ShTH(wb As Workbook) As Worksheet
+    Set ShTH = TimSheet(wb, "shTongHop", «Tổng hợp»)
 End Function
 
 Private Function ShLich(wb As Workbook) As Worksheet
@@ -138,73 +142,8 @@ Private Sub DiToiTuanKe(wb As Workbook)
     If k > NW - 1 Then k = NW - 1
     pc.Activate
     Application.Goto pc.Range("A" & (TOP_ROW + k * BLOCK)), True
-    DatAnhTongHop wb, k, True
-    pc.Activate
     pc.Cells(RowK1(k), 3).Select
 Thoat:
-End Sub
-
-' ---------- Anh song (camera) bang tong hop, dat ben phai tuan w ----------
-' w = -1: giu vi tri, chi chinh lai kich thuoc. taoMoi = True: chua co thi tao.
-Private Sub DatAnhTongHop(wb As Workbook, ByVal w As Long, ByVal taoMoi As Boolean)
-    Dim pc As Worksheet, lich As Worksheet, shp As Object, src As Range
-    Dim tren As Double, suKien As Boolean
-    suKien = Application.EnableEvents
-    On Error GoTo Thoat
-    Set pc = ShPC(wb)
-    Set lich = ShLich(wb)
-    If pc Is Nothing Or lich Is Nothing Then Exit Sub
-    Set src = lich.Range(lich.Cells(4, L_TEN), lich.Cells(R_SUMT, C_CON))
-    Set shp = Nothing
-    On Error Resume Next
-    Set shp = pc.Shapes(TEN_ANH)
-    On Error GoTo Thoat
-    If shp Is Nothing Then
-        If Not taoMoi Then Exit Sub
-        If w < 0 Then w = 0
-        Application.EnableEvents = False
-        pc.Unprotect MK
-        src.Copy
-        pc.Pictures.Paste(Link:=True).Name = TEN_ANH
-        Application.CutCopyMode = False
-        Set shp = pc.Shapes(TEN_ANH)
-    Else
-        If w >= 0 Then
-            tren = pc.Rows(TOP_ROW + w * BLOCK).Top
-        Else
-            tren = shp.Top
-        End If
-        If Abs(shp.Top - tren) < 1 And Abs(shp.Height - src.Height) < 1 And Abs(shp.Width - src.Width) < 1 Then Exit Sub
-        Application.EnableEvents = False
-        pc.Unprotect MK
-    End If
-    If w >= 0 Then
-        tren = pc.Rows(TOP_ROW + w * BLOCK).Top
-    Else
-        tren = shp.Top
-    End If
-    shp.LockAspectRatio = 0
-    shp.Left = pc.Columns(11).Left + 2
-    shp.Top = tren
-    shp.Width = src.Width
-    shp.Height = src.Height
-    shp.Placement = 2
-Thoat:
-    On Error Resume Next
-    If Not pc Is Nothing Then
-        If Not pc.ProtectContents Then KhoaLai pc, True
-    End If
-    Application.EnableEvents = suKien
-End Sub
-
-' Goi tu sheet Phan cong tuan khi bam vao 1 o: anh tong hop doi theo tuan dang xem
-Public Sub DoiAnhTheoDong(ByVal r As Long)
-    Dim w As Long
-    If r < TOP_ROW Then Exit Sub
-    w = (r - TOP_ROW) \ BLOCK
-    If w > NW - 1 Then Exit Sub
-    If Application.CutCopyMode <> False Then Exit Sub
-    DatAnhTongHop ThisWorkbook, w, False
 End Sub
 
 ' ---------- Lam gon danh sach (khong de dong trong o giua) ----------
@@ -319,7 +258,15 @@ Private Sub AnDongTrong(wb As Workbook)
         lich.Rows(r).Hidden = (Len(lich.Cells(r, 3).Text) = 0)
     Next r
     KhoaLai lich, False
-    DatAnhTongHop wb, -1, False
+    Dim th As Worksheet
+    Set th = ShTH(wb)
+    If th Is Nothing Then Exit Sub
+    th.Unprotect MK
+    th.Calculate
+    For r = TH_R1 To TH_R1 + TH_N - 1
+        th.Rows(r).Hidden = (Len(th.Cells(r, TH_CK).Text) = 0 And Len(th.Cells(r, TH_CB).Text) = 0)
+    Next r
+    KhoaLai th, False
 End Sub
 
 ' ================= TAO THANG MOI =================
