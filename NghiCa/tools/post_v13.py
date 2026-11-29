@@ -32,7 +32,8 @@ WSDR = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmln
         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">{}</xdr:wsDr>')
 NEW_DR = {
     "drawing3": (sheet_file["Phân công tuần"], WSDR.format(
-        btn(2, "NutTaoThangMoi", "TaoThangMoi", "TẠO THÁNG MỚI", 6, 38100, 2, 38100, 8, 960000, 2, 342900, "C55A11"))),
+        btn(2, "NutTaoThangMoi", "TaoThangMoi", "TẠO THÁNG MỚI", 6, 38100, 2, 38100, 8, 960000, 2, 342900, "C55A11") +
+        btn(3, "NutDenTuanKe", "DenTuanKe", "ĐẾN TUẦN KẾ", 2, 38100, 2, 38100, 4, 960000, 2, 342900, "2E75B6"))),
     "drawing4": (sheet_file["Danh sách"], WSDR.format(
         btn(2, "NutThemNhanSu", "ThemNhanSu", "+  THÊM NHÂN SỰ", 1, 57150, 2, 38100, 1, 1990000, 2, 393700, "548235") +
         btn(3, "NutXoaNhanSu", "XoaNhanSu", "–  XÓA NHÂN SỰ", 2, 57150, 2, 38100, 4, 657000, 2, 393700, "C00000"))),
@@ -77,7 +78,8 @@ this_src = mods["ThisWorkbook"]["source"].rstrip(b"\r\n") + b"\r\nPrivate Sub Wo
 modules = [dict(name="ThisWorkbook", type="doc", source=this_src),
            dict(name="Sheet4", type="doc", source=mods["Sheet4"]["source"]),
            dict(name="Sheet2", type="doc", source=mods["Sheet2"]["source"]),
-           dict(name="shPhanCong", type="doc", source=doc_mod("shPhanCong")),
+           dict(name="shPhanCong", type="doc", source=doc_mod("shPhanCong").rstrip(b"\r\n") +
+                b"\r\nPrivate Sub Worksheet_SelectionChange(ByVal Target As Range)\r\n    On Error Resume Next\r\n    DoiAnhTheoDong Target.Row\r\nEnd Sub\r\n"),
            dict(name="shLich", type="doc", source=doc_mod("shLich")),
            dict(name="shDanhSach", type="doc", source=doc_mod("shDanhSach"))]
 for m in info["modules"]:
