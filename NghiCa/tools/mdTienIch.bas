@@ -1,7 +1,7 @@
 Attribute VB_Name = "mdTienIch"
 Option Explicit
 
-' ===== Cong cu Phan cong nghi ca (v1.3): Tao thang moi, Them / Xoa nhan su =====
+' ===== Cong cu Phan cong nghi ca (v1.4): Tao thang moi, Them / Xoa nhan su =====
 Private Const TOP_ROW As Long = {TOP}
 Private Const BLOCK As Long = {BLOCK}
 Private Const KHO_SLOT As Long = {KHO_SLOT}
@@ -16,8 +16,26 @@ Private Const L_K2 As Long = {L_K2}
 Private Const L_B1 As Long = {L_B1}
 Private Const L_B2 As Long = {L_B2}
 
+' Hop thoai hien du dau tieng Viet (MsgBox/InputBox goc khong hien duoc)
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+
 Private Function TieuDe() As String
     TieuDe = «Phân công nghỉ ca»
+End Function
+
+Private Function HopThoai(ByVal noiDung As String, Optional ByVal kieu As Long = 0, Optional ByVal td As String = "") As Long
+    If td = "" Then td = TieuDe()
+    HopThoai = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(td), kieu Or &H10000)
+End Function
+
+Private Function NhapChu(ByVal noiDung As String, Optional ByVal macDinh As String = "") As String
+    Dim v As Variant
+    v = Application.InputBox(Prompt:=noiDung, Title:=TieuDe(), Default:=macDinh, Type:=2)
+    If VarType(v) = vbBoolean Then
+        NhapChu = ""
+    Else
+        NhapChu = Trim(CStr(v))
+    End If
 End Function
 
 Private Function TimSheet(wb As Workbook, maCode As String, ten As String) As Worksheet
@@ -167,7 +185,7 @@ Public Sub TaoThangMoi()
 
     Set pc = ShPC(ThisWorkbook)
     If pc Is Nothing Then
-        MsgBox «Không tìm thấy sheet Phân công tuần.», vbExclamation, TieuDe
+        HopThoai «Không tìm thấy sheet Phân công tuần.», vbExclamation, TieuDe
         Exit Sub
     End If
     thangCu = Val(pc.Range("C2").Value)
@@ -177,59 +195,59 @@ Public Sub TaoThangMoi()
     Else
         goiY = (thangCu + 1) & "/" & namCu
     End If
-    s = Trim(InputBox(«Nhập tháng mới (ví dụ: 12/2026):», TieuDe, goiY))
+    s = NhapChu(«Nhập tháng mới (ví dụ: 12/2026):», goiY)
     If s = "" Then Exit Sub
     parts = Split(s, "/")
     If UBound(parts) <> 1 Then
-        MsgBox «Nhập sai. Ví dụ đúng: 12/2026», vbExclamation, TieuDe
+        HopThoai «Nhập sai. Ví dụ đúng: 12/2026», vbExclamation, TieuDe
         Exit Sub
     End If
     thang = Val(parts(0))
     nam = Val(parts(1))
     If thang < 1 Or thang > 12 Or nam < 2000 Or nam > 2100 Then
-        MsgBox «Tháng hoặc năm không hợp lệ.», vbExclamation, TieuDe
+        HopThoai «Tháng hoặc năm không hợp lệ.», vbExclamation, TieuDe
         Exit Sub
     End If
-    soCa = Trim(InputBox(«Số ca nghỉ của tháng » & thang & "/" & nam & ":", TieuDe, CStr(pc.Range("H2").Value)))
+    soCa = NhapChu(«Số ca nghỉ của tháng » & thang & "/" & nam & ":", CStr(pc.Range("H2").Value))
     If soCa = "" Then Exit Sub
     If Not IsNumeric(soCa) Then
-        MsgBox «Số ca phải là số.», vbExclamation, TieuDe
+        HopThoai «Số ca phải là số.», vbExclamation, TieuDe
         Exit Sub
     End If
     If ThisWorkbook.Path = "" Then
-        MsgBox «Hãy lưu file này vào máy trước rồi mới tạo tháng mới.», vbExclamation, TieuDe
+        HopThoai «Hãy lưu file này vào máy trước rồi mới tạo tháng mới.», vbExclamation, TieuDe
         Exit Sub
     End If
     tenFile = "Nghi_Ca_T" & Format(thang, "00") & "_" & nam & ".xlsm"
     duongDan = ThisWorkbook.Path & Application.PathSeparator & tenFile
     If LCase(duongDan) = LCase(ThisWorkbook.FullName) Then
-        MsgBox «Tháng mới trùng với file đang mở.», vbExclamation, TieuDe
+        HopThoai «Tháng mới trùng với file đang mở.», vbExclamation, TieuDe
         Exit Sub
     End If
     If Dir(duongDan) <> "" Then
         msg = «Đã có file » & tenFile & vbCrLf & «Để tránh ghi đè, hãy đổi tên hoặc chuyển file đó đi chỗ khác rồi bấm lại.»
-        MsgBox msg, vbExclamation, TieuDe
+        HopThoai msg, vbExclamation, TieuDe
         Exit Sub
     End If
     If DangMo(tenFile) Then
-        MsgBox «Đang mở 1 file cùng tên » & tenFile & «. Hãy đóng file đó trước.», vbExclamation, TieuDe
+        HopThoai «Đang mở 1 file cùng tên » & tenFile & «. Hãy đóng file đó trước.», vbExclamation, TieuDe
         Exit Sub
     End If
     msg = «Sẽ tạo file mới: » & tenFile & vbCrLf & «File tháng hiện tại giữ nguyên.» & vbCrLf & vbCrLf & «Tiếp tục?»
-    If MsgBox(msg, vbYesNo + vbQuestion, TieuDe) <> vbYes Then Exit Sub
+    If HopThoai(msg, vbYesNo + vbQuestion, TieuDe) <> vbYes Then Exit Sub
     If Not ThisWorkbook.Saved Then
-        If MsgBox(«Lưu các thay đổi của file tháng hiện tại trước?», vbYesNo + vbQuestion, TieuDe) = vbYes Then ThisWorkbook.Save
+        If HopThoai(«Lưu các thay đổi của file tháng hiện tại trước?», vbYesNo + vbQuestion, TieuDe) = vbYes Then ThisWorkbook.Save
     End If
 
     kq = TaoFileThang(thang, nam, CDbl(soCa), duongDan)
     If kq <> "" Then
-        MsgBox «Có lỗi khi tạo tháng mới: » & kq, vbCritical, TieuDe
+        HopThoai «Có lỗi khi tạo tháng mới: » & kq, vbCritical, TieuDe
         Exit Sub
     End If
     DiToiTuanKe Workbooks(tenFile)
     msg = «Đã tạo xong tháng » & thang & "/" & nam & vbCrLf & duongDan & vbCrLf & vbCrLf & _
           «Người có điền Đến tuần đã được bỏ khỏi danh sách tháng mới.»
-    MsgBox msg, vbInformation, TieuDe
+    HopThoai msg, vbInformation, TieuDe
 End Sub
 
 ' Gom ten da xep theo tung ngay (khoa = "D" & so ngay)
@@ -310,7 +328,7 @@ Public Sub ThemNhanSu()
     Dim ten As String, vt As String, tu As String, msg As String, kq As String
     Set ds = ShDS(ThisWorkbook)
     If ds Is Nothing Then Exit Sub
-    t = Trim(InputBox(«Thêm vào tổ nào?» & vbCrLf & «Gõ 1 = KHO, 2 = BỐC XẾP», TieuDe, "1"))
+    t = NhapChu(«Thêm vào tổ nào?» & vbCrLf & «Gõ 1 = KHO, 2 = BỐC XẾP», "1")
     If t = "" Then Exit Sub
     If t = "1" Then
         laKho = True
@@ -319,20 +337,20 @@ Public Sub ThemNhanSu()
         laKho = False
         tenTo = «BỐC XẾP»
     Else
-        MsgBox «Chỉ gõ 1 hoặc 2.», vbExclamation, TieuDe
+        HopThoai «Chỉ gõ 1 hoặc 2.», vbExclamation, TieuDe
         Exit Sub
     End If
-    ten = Trim(InputBox(«Họ và tên người mới (tổ » & tenTo & "):", TieuDe))
+    ten = NhapChu(«Họ và tên người mới (tổ » & tenTo & "):")
     If ten = "" Then Exit Sub
-    vt = Trim(InputBox(«Tên viết tắt (dùng để xếp lịch, không được trùng trong tổ):», TieuDe, Mid(ten, InStrRev(ten, " ") + 1)))
+    vt = NhapChu(«Tên viết tắt (dùng để xếp lịch, không được trùng trong tổ):», Mid(ten, InStrRev(ten, " ") + 1))
     If vt = "" Then Exit Sub
     msg = «Bắt đầu làm từ tuần mấy?» & vbCrLf & «0 = Tuần cũ, 1 đến 6 = Tuần 1 đến Tuần 6.» & vbCrLf & «Để trống nếu làm cả tháng.»
-    tu = Trim(InputBox(msg, TieuDe, ""))
+    tu = NhapChu(msg, "")
     kq = ThemNguoi(laKho, ten, vt, tu)
     If kq <> "" Then
-        MsgBox kq, vbExclamation, TieuDe
+        HopThoai kq, vbExclamation, TieuDe
     Else
-        MsgBox «Đã thêm » & ten & " (" & vt & «) vào tổ » & tenTo & ".", vbInformation, TieuDe
+        HopThoai «Đã thêm » & ten & " (" & vt & «) vào tổ » & tenTo & ".", vbInformation, TieuDe
     End If
 End Sub
 
@@ -387,54 +405,54 @@ End Function
 ' ================= XOA NHAN SU =================
 Public Sub XoaNhanSu()
     Dim ds As Worksheet, r As Long, ten As String, vt As String
-    Dim tl As VbMsgBoxResult, den As String, msg As String, kq As String, dem As Long
+    Dim tl As Long, den As String, msg As String, kq As String, dem As Long
     Set ds = ShDS(ThisWorkbook)
     If ds Is Nothing Then Exit Sub
     If Not ActiveSheet Is ds Then
-        MsgBox «Vào sheet Danh sách, bấm vào dòng người cần xóa, rồi bấm nút XÓA NHÂN SỰ.», vbInformation, TieuDe
+        HopThoai «Vào sheet Danh sách, bấm vào dòng người cần xóa, rồi bấm nút XÓA NHÂN SỰ.», vbInformation, TieuDe
         Exit Sub
     End If
     r = ActiveCell.Row
     If Not ((r >= DS_K1 And r <= DS_K2) Or (r >= DS_B1 And r <= DS_B2)) Then
-        MsgBox «Hãy bấm vào dòng có tên người cần xóa.», vbInformation, TieuDe
+        HopThoai «Hãy bấm vào dòng có tên người cần xóa.», vbInformation, TieuDe
         Exit Sub
     End If
     vt = Trim(CStr(ds.Cells(r, 3).Value))
     ten = Trim(CStr(ds.Cells(r, 2).Value))
     If vt = "" Then
-        MsgBox «Dòng này đang trống.», vbInformation, TieuDe
+        HopThoai «Dòng này đang trống.», vbInformation, TieuDe
         Exit Sub
     End If
     msg = ten & " (" & vt & ")" & vbCrLf & vbCrLf & _
           «Bấm YES (Có): nghỉ việc / chuyển tổ giữa tháng, giữ các ca đã nghỉ.» & vbCrLf & _
           «Bấm NO (Không): xóa hẳn (nhập nhầm).» & vbCrLf & _
           «Bấm CANCEL (Hủy): không làm gì.»
-    tl = MsgBox(msg, vbYesNoCancel + vbQuestion, «Xóa nhân sự»)
+    tl = HopThoai(msg, vbYesNoCancel + vbQuestion, «Xóa nhân sự»)
     If tl = vbCancel Then Exit Sub
     If tl = vbYes Then
         msg = ten & «: làm tới hết tuần mấy?» & vbCrLf & «0 = Tuần cũ, 1 đến 6 = Tuần 1 đến Tuần 6.»
-        den = Trim(InputBox(msg, TieuDe, ""))
+        den = NhapChu(msg, "")
         If den = "" Then Exit Sub
         kq = XoaNguoi(r, False, den)
         If kq <> "" Then
-            MsgBox kq, vbExclamation, TieuDe
+            HopThoai kq, vbExclamation, TieuDe
         Else
             msg = «Đã ghi: » & vt & « làm tới hết Tuần » & den & "." & vbCrLf & _
                   «Từ tuần sau không tính và không hiện trong danh sách chưa nghỉ.» & vbCrLf & _
                   «Sang tháng mới sẽ tự bỏ khỏi danh sách.»
-            MsgBox msg, vbInformation, TieuDe
+            HopThoai msg, vbInformation, TieuDe
         End If
         Exit Sub
     End If
     dem = DemTrongLich(r)
     msg = «Xóa hẳn » & ten & " (" & vt & «) khỏi danh sách?»
     If dem > 0 Then msg = msg & vbCrLf & vbCrLf & «Người này đang có » & dem & « lần trong lịch tuần. Các tên đó cũng sẽ bị xóa.»
-    If MsgBox(msg, vbYesNo + vbExclamation, «Xóa nhân sự») <> vbYes Then Exit Sub
+    If HopThoai(msg, vbYesNo + vbExclamation, «Xóa nhân sự») <> vbYes Then Exit Sub
     kq = XoaNguoi(r, True, "")
     If kq <> "" Then
-        MsgBox kq, vbExclamation, TieuDe
+        HopThoai kq, vbExclamation, TieuDe
     Else
-        MsgBox «Đã xóa » & ten & ".", vbInformation, TieuDe
+        HopThoai «Đã xóa » & ten & ".", vbInformation, TieuDe
     End If
 End Sub
 

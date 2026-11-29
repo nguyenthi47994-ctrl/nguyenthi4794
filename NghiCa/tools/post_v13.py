@@ -69,6 +69,9 @@ def doc_mod(name):
 bas = open(BAS, encoding="utf8").read()
 for k, v in lay.items(): bas = bas.replace("{" + k + "}", str(v))
 assert "{" not in bas.split("Option Explicit")[1].split("Private Function")[0]
+if len(sys.argv) > 4:   # máy thử không có user32: thay bằng hàm giả
+    bas = re.sub(r"Private Declare PtrSafe Function MessageBoxW[^\n]*\n",
+                 "Private Function MessageBoxW(ByVal h As Long, ByVal t As Long, ByVal c As Long, ByVal u As Long) As Long\n    MessageBoxW = 1\nEnd Function\n", bas)
 new_mod = ovba.expand(bas)
 this_src = mods["ThisWorkbook"]["source"].rstrip(b"\r\n") + b"\r\nPrivate Sub Workbook_Open()\r\n    DenTuanKe\r\nEnd Sub\r\n"
 modules = [dict(name="ThisWorkbook", type="doc", source=this_src),
