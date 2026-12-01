@@ -13,8 +13,10 @@
 5. In: Miền Tây = IN PHIẾU DÁN HÀNG; Thành Phố = IN PHƠI THÀNH PHỐ (HTML, mở trình duyệt, Ctrl+P).
 
 ## Các lựa chọn đã chốt (v1.1)
-- FORM chỉ là bảng rút gọn lấy từ FAST (FAST là dữ liệu xuất từ phần mềm phiếu). FORM thêm cột E (kg, từ FAST cột Số lượng) và F (ĐÙI/RỌI).
-- Cột F sheet Thành Phố chỉ ghi số mảnh "5 (M)"; kg đưa sang cột Min/Max (kg mỗi mảnh) - cột kiểm tra, không in.
+- FORM chỉ là bảng rút gọn lấy từ FAST (FAST là dữ liệu xuất từ phần mềm phiếu). FORM có cột E = ĐÙI/RỌI.
+- **Thi chốt: KHÔNG cần số kg.** Đã bỏ cột Min/Max/kg. Sheet Thành Phố còn 4 cột kiểm tra (không in): H Test, I Cảnh báo, J SL(M), K SL(N).
+- Cột F sheet Thành Phố chỉ ghi số mảnh "5 (M)".
+- **Thi chốt: chưa đụng dữ liệu** (danh sách cửa hàng giữ nguyên 537 dòng, kể cả 6 mã trùng). Thi đang tự thiết kế công thức, cần nút macro chạy đúng.
 - Hệ số rổ: đùi, rọi khúc = 2 rổ/mảnh; heo nguyên = 3 rổ/con (sửa ở sheet KIỂM TRA, ô vàng).
 - Mỗi lần XÓA/NẠP: hỏi lại + tự sao lưu vào `_backup` (giữ 30 bản). Lỗi macro ghi `log_loi.txt`.
 - Dòng cửa hàng trùng mã: dòng sau không tính số, hiện "TRÙNG MÃ".
@@ -27,7 +29,7 @@ Tên vùng: PHOIHEO, PHOIHEOTINH, NGAY_GIAO, KT_SOLOI, HE_SO_KHUC, HE_SO_NGUYEN.
 
 ## Đang làm dở / chờ Thi
 - **Chưa chạy thử macro trong Excel thật** (đã chạy thử trong LibreOffice: in Miền Tây, in Thành Phố, xóa, nạp phơi, nạp FAST đều đúng số). Thi thử từng nút trên bản sao.
-- 6 mã cửa hàng trùng ở sheet Thành Phố - chờ Thi chọn dòng cần xóa (xem BAO_CAO_v1.1.md).
+- 6 mã cửa hàng trùng ở sheet Thành Phố - Thi chưa muốn đụng dữ liệu, chưa xóa (xem BAO_CAO_v1.1.md). Sheet KIỂM TRA vẫn báo 1 mục đỏ cho đến khi xử lý.
 - Hỏi Thi: "Bình Dương" và "Bình Đường" (2 tuyến) có phải gõ nhầm không; mã DC18433 (Miền Tây) có thiếu số 0 không.
 - Nếu Excel báo lỗi project macro: mở Alt+F11, Import 3 file trong `macro_du_phong/` (mdlTienIch, mdlNapXoa, mdlIn).
 

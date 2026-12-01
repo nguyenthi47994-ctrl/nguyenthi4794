@@ -8,7 +8,7 @@
 | FAST đùi 268 = Thành Phố 268; FAST rọi 268 | ĐẠT |
 | Tổng rổ | 268x2 + 8x3 = 560 rổ (Miền Tây 38x2 = 76 rổ) |
 | Tổng PKD ghi (phơi Thành Phố) | 243, cộng thật 245 (lệch 2) - CHÚ Ý, báo PKD |
-| Mã cửa hàng trùng | 6 mã / 12 dòng - CÓ LỖI, chờ Thi chọn |
+| Mã cửa hàng trùng | 6 mã / 12 dòng - CÓ LỖI, dữ liệu chưa đụng, chờ Thi |
 
 ## Mã trùng ở sheet Thành Phố (số dòng là dòng mới v1.1)
 | Mã | Dòng | Tuyến | Tên |
@@ -32,3 +32,7 @@
 - Chạy macro và mở file trong Excel thật (ước tính 10-15% có thể gặp lỗi nhỏ ở lần chạy đầu).
 - Sao lưu tự động `_backup` (cần Windows, LibreOffice không có công cụ này).
 - Hộp chọn file (GetOpenFilename) và hộp nhập số thứ tự (đã thay bằng đường dẫn cố định khi thử).
+
+## Cập nhật theo yêu cầu Thi (01/12/2026)
+- Bỏ toàn bộ phần kg (cột Min/Max, kg đùi, kg rọi, mục kiểm tra thiếu cân).
+- Không xóa dòng dữ liệu nào (giữ phương án 3). Thử lại in Miền Tây (23 phiếu, 76 rổ) và in Thành Phố (34 trang, 560 rổ): ĐÚNG.

@@ -223,23 +223,29 @@ ws.set_footer('&L&9Tổ Tươi Sống - Quận 21&C&9Trang &P / &N&R&9&D')
 # ================================================================== THÀNH PHỐ
 ws = S['TP']
 ws.hide_gridlines(2)
-widths = {'A': 1.5, 'B': 14, 'C': 42, 'D': 18, 'E': 23, 'F': 25, 'G': 2, 'H': 9, 'I': 12, 'J': 12, 'K': 17, 'L': 9, 'M': 9, 'N': 11, 'O': 11}
+widths = {'A': 1.5, 'B': 14, 'C': 42, 'D': 18, 'E': 23, 'F': 25, 'G': 2, 'H': 11, 'I': 18, 'J': 10, 'K': 10}
 for c, w in widths.items(): ws.set_column(f'{c}:{c}', w)
 ws.set_row(0, 30); ws.set_row(1, 26); ws.set_row(2, 34)
 ws.merge_range('B1:F1', 'PHƠI HEO THÀNH PHỐ - CHIA THEO TUYẾN', f_title_c)
-ws.merge_range('H1:O1', 'CỘT KIỂM TRA (KHÔNG IN)', f_help_hdr)
+ws.merge_range('H1:K1', 'CỘT KIỂM TRA (KHÔNG IN)', f_help_hdr)
 ws.write_formula('B2', "=%s!$B$2+1" % q('MT'), f_date)
 ws.merge_range('C2:F2', '', f_info)
 TP_HEAD = 3   # dòng Excel 1-based của dòng dữ liệu đầu (4)
 # dữ liệu tuyến
 TC, TB, TD = col_items('Thành Phố', 'C'), col_items('Thành Phố', 'B'), col_items('Thành Phố', 'D')
 items = []
+seen_codes = set()
+removed_dups = []
 last_src = 571
 for r0 in range(1, last_src + 1):
     if isinstance(TD.get(r0), str) and not TD[r0].startswith('=') and TD[r0].strip() == 'ĐÙI, RỌI KHÚC':
         items.append(('H', (TC.get(r0) or '').strip()))
     elif isinstance(TB.get(r0), str) and re.match(r'^(ST|DC|KH)\d+\s*$', TB[r0]):
-        items.append(('S', TB[r0].strip(), (TC.get(r0) or '').strip()))
+        _code = TB[r0].strip()
+        if _code in seen_codes:
+            removed_dups.append((_code, r0, (TC.get(r0) or '').strip()))   # chi ghi nhan, KHONG xoa dong (giu nguyen du lieu)
+        seen_codes.add(_code)
+        items.append(('S', _code, (TC.get(r0) or '').strip()))
 n_hdr = sum(1 for i in items if i[0] == 'H'); n_store = sum(1 for i in items if i[0] == 'S')
 print('Thành Phố: tuyến', n_hdr, 'cửa hàng', n_store)
 SPARE = 150
@@ -286,22 +292,18 @@ for rr in store_rows + spare_rows:
     a = vl(r1, 'PHOIHEO', 3); t = vl(r1, 'PHOIHEOTINH', 3); a4 = vl(r1, 'PHOIHEO', 4); t4 = vl(r1, 'PHOIHEOTINH', 4)
     ws.write_formula(rr, 3, '=IF(%s="","",IF(COUNTIF($B$4:%s,%s)>1,"TRÙNG MÃ",IF(AND(%s>0,%s>0),"LỖI",IF(%s>0,%s,IF(%s>0,%s,"")))))' % (B, B, B, a, t, a, a, t, t), f_dnum(zz))
     ws.write_formula(rr, 4, '=IF(%s="","",IF(COUNTIF($B$4:%s,%s)>1,"",IF(AND(%s>0,%s>0),"LỖI",IF(%s>0,%s,IF(%s>0,%s,"")))))' % (B, B, B, a4, t4, a4, a4, t4, t4), f_dnum(zz))
-    ws.write_formula(rr, 5, '=IF(%s="","",IF(N(L%d)+N(M%d)=0,"",IF(N(M%d)=0,L%d&" (M)",IF(N(L%d)=0,M%d&" (N)",L%d&" (M) + "&M%d&" (N)"))))' % (B, r1, r1, r1, r1, r1, r1, r1, r1), cellf(zz, align='center', font_size=12))
-    ws.write_formula(rr, 7, '=IF(%s="","",IF(AND(ISTEXT(D%d),D%d<>""),"",IF(N(D%d)-(L%d+M%d)=0,"",N(D%d)-(L%d+M%d))))' % (B, r1, r1, r1, r1, r1, r1, r1, r1), help_fmt(zz, '+0;-0', bold=True, font_color=RED))
-    ws.write_formula(rr, 8, '=IF(%s="","",IF(L%d+M%d=0,"",MIN(N%d,O%d)/(L%d+M%d)))' % (B, r1, r1, r1, r1, r1, r1), help_fmt(zz, '0.00'))
-    ws.write_formula(rr, 9, '=IF(%s="","",IF(L%d+M%d=0,"",MAX(N%d,O%d)/(L%d+M%d)))' % (B, r1, r1, r1, r1, r1, r1), help_fmt(zz, '0.00'))
-    ws.write_formula(rr, 10, '=IF(%s="","",IF(COUNTIF($B$4:$B$%d,%s)>1,"TRÙNG MÃ",IF(OR(D%d="LỖI",E%d="LỖI"),"LỖI 2 BẢNG PHƠI",IF(AND(L%d+M%d>0,OR(N%d=0,O%d=0)),"THIẾU KG",IF(ISNUMBER(H%d),"LỆCH FAST","")))))' % (B, RNG_END, B, r1, r1, r1, r1, r1, r1, r1), help_fmt(zz, bold=True, font_color=RED))
-    ws.write_formula(rr, 11, '=IF(%s="","",SUMIFS(FORM!$D:$D,FORM!$B:$B,%s,FORM!$C:$C,"(M)",FORM!$F:$F,"ĐÙI"))' % (B, B), help_fmt(zz, '0;-0;;@'))
-    ws.write_formula(rr, 12, '=IF(%s="","",SUMIFS(FORM!$D:$D,FORM!$B:$B,%s,FORM!$C:$C,"(N)",FORM!$F:$F,"ĐÙI"))' % (B, B), help_fmt(zz, '0;-0;;@'))
-    ws.write_formula(rr, 13, '=IF(%s="","",SUMIFS(FORM!$E:$E,FORM!$B:$B,%s,FORM!$F:$F,"ĐÙI"))' % (B, B), help_fmt(zz, '0.000;-0.000;;@'))
-    ws.write_formula(rr, 14, '=IF(%s="","",SUMIFS(FORM!$E:$E,FORM!$B:$B,%s,FORM!$F:$F,"RỌI"))' % (B, B), help_fmt(zz, '0.000;-0.000;;@'))
+    ws.write_formula(rr, 5, '=IF(%s="","",IF(N(J%d)+N(K%d)=0,"",IF(N(K%d)=0,J%d&" (M)",IF(N(J%d)=0,K%d&" (N)",J%d&" (M) + "&K%d&" (N)"))))' % (B, r1, r1, r1, r1, r1, r1, r1, r1), cellf(zz, align='center', font_size=12))
+    ws.write_formula(rr, 7, '=IF(%s="","",IF(AND(ISTEXT(D%d),D%d<>""),"",IF(N(D%d)-(J%d+K%d)=0,"",N(D%d)-(J%d+K%d))))' % (B, r1, r1, r1, r1, r1, r1, r1, r1), help_fmt(zz, '+0;-0', bold=True, font_color=RED))
+    ws.write_formula(rr, 8, '=IF(%s="","",IF(COUNTIF($B$4:$B$%d,%s)>1,"TRÙNG MÃ",IF(OR(D%d="LỖI",E%d="LỖI"),"LỖI 2 BẢNG PHƠI",IF(ISNUMBER(H%d),"LỆCH FAST",""))))' % (B, RNG_END, B, r1, r1, r1), help_fmt(zz, bold=True, font_color=RED))
+    ws.write_formula(rr, 9, '=IF(%s="","",SUMIFS(FORM!$D:$D,FORM!$B:$B,%s,FORM!$C:$C,"(M)",FORM!$E:$E,"ĐÙI"))' % (B, B), help_fmt(zz, '0;-0;;@'))
+    ws.write_formula(rr, 10, '=IF(%s="","",SUMIFS(FORM!$D:$D,FORM!$B:$B,%s,FORM!$C:$C,"(N)",FORM!$E:$E,"ĐÙI"))' % (B, B), help_fmt(zz, '0;-0;;@'))
 for rr in spare_rows:
     ws.set_row(rr, 24)
 # tiêu đề cột kiểm tra (dòng 3)
-for i, h in enumerate(['Test\n(phơi − FAST)', 'Min\nkg/mảnh', 'Max\nkg/mảnh', 'Cảnh báo', 'SL (M)\nmảnh', 'SL (N)\nmảnh', 'Kg đùi\n(FAST)', 'Kg rọi\n(FAST)']):
+for i, h in enumerate(['Test\n(phơi − FAST)', 'Cảnh báo', 'SL (M)\nmảnh', 'SL (N)\nmảnh']):
     ws.write_string(2, 7 + i, h, f_help_hdr)
 ws.write_formula('C2', '="Heo khúc: "&SUM(D4:D%d)&" mảnh   |   Heo nguyên: "&SUM(E4:E%d)&" con   |   Tổng rổ: "&(SUM(D4:D%d)*HE_SO_KHUC+SUM(E4:E%d)*HE_SO_NGUYEN)&" rổ"' % (RNG_END, RNG_END, RNG_END, RNG_END), f_info)
-ws.merge_range('H2:O2', 'Test: số phơi trừ số FAST (0 thì để trống). Min/Max: kg mỗi mảnh (đùi, rọi). L→O: số liệu lấy từ FAST.', f_help_note)
+ws.merge_range('H2:K2', 'Test: số phơi trừ số FAST (0 thì để trống). J, K: số mảnh lấy từ FAST.', f_help_note)
 for c in range(1, 6): ws.write_blank(2, c, None, f_band)
 add_button(ws, 'B3', 'InPhoiThanhPhoHTML_ChuyenNghiep', 'IN PHƠI THÀNH PHỐ (HTML)', 270, 28, 4, 3)
 add_button(ws, 'B3', 'XemTruocIn', 'XEM TRƯỚC IN (EXCEL)', 220, 28, 282, 3)
@@ -310,8 +312,8 @@ add_button(ws, 'B3', 'MoSheetKiemTra', 'KIỂM TRA SỐ LIỆU', 190, 28, 510, 3
 rngDE = 'D4:E%d' % RNG_END
 ws.conditional_format(rngDE, {'type': 'formula', 'criteria': '=OR(D4="LỖI",D4="TRÙNG MÃ")', 'format': wb.add_format({'bold': True, 'font_color': '#FFFFFF', 'bg_color': RED}), 'stop_if_true': True})
 ws.conditional_format(rngDE, {'type': 'formula', 'criteria': '=AND(ISNUMBER(D4),D4>0)', 'format': wb.add_format({'bg_color': '#FCE4D6', 'bold': True})})
-ws.conditional_format('B4:F%d' % RNG_END, {'type': 'formula', 'criteria': '=AND($B4<>"",ISNUMBER(SEARCH("TRÙNG",$K4)))', 'format': wb.add_format({'bg_color': LAMBER})})
-ws.conditional_format('K4:K%d' % RNG_END, {'type': 'formula', 'criteria': '=K4<>""', 'format': wb.add_format({'bg_color': LRED, 'font_color': RED, 'bold': True})})
+ws.conditional_format('B4:F%d' % RNG_END, {'type': 'formula', 'criteria': '=AND($B4<>"",ISNUMBER(SEARCH("TRÙNG",$I4)))', 'format': wb.add_format({'bg_color': LAMBER})})
+ws.conditional_format('I4:I%d' % RNG_END, {'type': 'formula', 'criteria': '=I4<>""', 'format': wb.add_format({'bg_color': LRED, 'font_color': RED, 'bold': True})})
 # viền cho dòng dự phòng khi nhập mã
 ws.conditional_format('B%d:F%d' % (spare_rows[0] + 1, RNG_END), {'type': 'formula', 'criteria': '=$B%d<>""' % (spare_rows[0] + 1), 'format': wb.add_format({'border': 1, 'border_color': BORDER})})
 ws.freeze_panes(3, 0)
@@ -369,8 +371,8 @@ add_button(ws, 'A1', 'MoSheetKiemTra', 'KIỂM TRA SỐ LIỆU', 190, 30, 384, 4
 
 # ================================================================== FORM (ẩn)
 ws = S['FORM']
-ws.set_column('A:A', 3); ws.set_column('B:B', 20); ws.set_column('C:C', 12); ws.set_column('D:E', 14); ws.set_column('F:F', 12)
-for i, h in enumerate(['Mã vị trí nhập', 'Loại (M)/(N)', 'Số mảnh', 'Số kg', 'Mặt hàng']):
+ws.set_column('A:A', 3); ws.set_column('B:B', 20); ws.set_column('C:C', 12); ws.set_column('D:D', 14); ws.set_column('E:E', 12)
+for i, h in enumerate(['Mã vị trí nhập', 'Loại (M)/(N)', 'Số mảnh', 'Mặt hàng']):
     ws.write_string(1, 1 + i, h, fmt(bold=True, bg_color=LBLUE, border=1, border_color=BORDER, align='center'))
 ws.write_string(0, 1, 'Bảng rút gọn từ FAST (không sửa tay). Dòng 3 ứng với dòng 7 của FAST.', fmt(italic=True, font_size=10, font_color='#7F7F7F'))
 N1 = 'Đùi heo khúc giống CN (VG) (M)'; N2 = 'Ba rọi heo khúc giống CN (VG) (M)'; N3 = 'Ba rọi heo khúc giống CN (VG) (N)'; N4 = 'Đùi heo khúc giống CN (VG) (N)'
@@ -380,8 +382,7 @@ for r in range(3, 4267):
     ws.write_formula(r - 1, 1, '=TRIM(FAST!H%d)' % f, ff)
     ws.write_formula(r - 1, 2, '=IF(OR(FAST!P%d="%s",FAST!P%d="%s"),"(M)",IF(OR(FAST!P%d="%s",FAST!P%d="%s"),"(N)",""))' % (f, N1, f, N2, f, N3, f, N4), ff)
     ws.write_formula(r - 1, 3, '=N(FAST!AR%d)' % f, ff)
-    ws.write_formula(r - 1, 4, '=N(FAST!R%d)' % f, ff)
-    ws.write_formula(r - 1, 5, '=IF(C%d="","",IF(LEFT(FAST!P%d,3)="Đùi","ĐÙI","RỌI"))' % (r, f), ff)
+    ws.write_formula(r - 1, 4, '=IF(C%d="","",IF(LEFT(FAST!P%d,3)="Đùi","ĐÙI","RỌI"))' % (r, f), ff)
 ws.freeze_panes(2, 0)
 ws.hide()
 ws.protect()
@@ -419,7 +420,7 @@ def missing(sh, col, n=1500):
 checks = [
     ('Đùi, rọi khúc: tổng PHƠI (Tỉnh + Thành Phố) so với tổng đã đưa vào sheet in (Miền Tây + Thành Phố)',
      '=' + sumcode(TINHq, 'C') + '+' + sumcode(TPPq, 'C'), "=SUM(%s!$C$4:$C$300)+SUM(%s!$D$4:$D$1000)" % (MTq, TPq), 'exact',
-     'Lệch = có cửa hàng có số nhưng không nằm trong danh sách in, hoặc bị tính 2 lần. Xem mục 7, 9 và cột Cảnh báo sheet Thành Phố.'),
+     'Lệch = có cửa hàng có số nhưng không nằm trong danh sách in, hoặc bị tính 2 lần. Xem mục 7, 9, 10 và cột Cảnh báo sheet Thành Phố.'),
     ('Heo nguyên mảnh: tổng PHƠI so với tổng sheet Thành Phố + Quận 21',
      '=' + sumcode(TINHq, 'D') + '+' + sumcode(TPPq, 'D'), "=SUM(%s!$E$4:$E$1000)+SUM(%s!$D$5:$D$60)" % (TPq, Q21q), 'exact',
      'Lệch = có mã nguyên mảnh không nằm trong danh sách Thành Phố / Quận 21.'),
@@ -430,23 +431,21 @@ checks = [
      "=SUM(%s!$C$1:$C$1500)-(%s)" % (TINHq, sumcode(TINHq, 'C')), '=' + sumcode(TINHq, 'C'), 'warn',
      'Lệch = bảng PKD không có ô tổng hoặc ghi tổng sai. Chỉ tham khảo.'),
     ('Số mảnh ĐÙI trong FAST so với tổng đùi, rọi khúc sheet Thành Phố',
-     '=SUMIFS(FORM!$D$3:$D$4300,FORM!$F$3:$F$4300,"ĐÙI")', "=SUM(%s!$D$4:$D$1000)" % TPq, 'exact',
+     '=SUMIFS(FORM!$D$3:$D$4300,FORM!$E$3:$E$4300,"ĐÙI")', "=SUM(%s!$D$4:$D$1000)" % TPq, 'exact',
      'Lệch = phơi và phiếu xuất (FAST) không khớp. Xem cột Test, Cảnh báo ở sheet Thành Phố.'),
     ('Số mảnh ĐÙI so với số mảnh RỌI trong FAST (phải bằng nhau)',
-     '=SUMIFS(FORM!$D$3:$D$4300,FORM!$F$3:$F$4300,"ĐÙI")', '=SUMIFS(FORM!$D$3:$D$4300,FORM!$F$3:$F$4300,"RỌI")', 'exact',
+     '=SUMIFS(FORM!$D$3:$D$4300,FORM!$E$3:$E$4300,"ĐÙI")', '=SUMIFS(FORM!$D$3:$D$4300,FORM!$E$3:$E$4300,"RỌI")', 'exact',
      'Lệch = có phiếu xuất thiếu đùi hoặc thiếu rọi.'),
     ('Số dòng báo LỖI ở Thành Phố (cửa hàng có số ở cả 2 bảng phơi)', "=COUNTIF(%s!$D$4:$E$1000,\"LỖI\")" % TPq, '=0', 'zero',
      'Phải bằng 0. Xóa số ở 1 trong 2 bảng phơi.'),
     ('Số dòng "Test" lệch ở Thành Phố (số phơi khác số FAST)', "=COUNT(%s!$H$4:$H$1000)" % TPq, '=0', 'zero',
      'Phải bằng 0. Xem các dòng có số đỏ ở cột Test.'),
-    ('Số dòng TRÙNG MÃ cửa hàng ở Thành Phố', "=COUNTIF(%s!$K$4:$K$1000,\"TRÙNG MÃ\")" % TPq, '=0', 'zero',
+    ('Số dòng TRÙNG MÃ cửa hàng ở Thành Phố', "=COUNTIF(%s!$I$4:$I$1000,\"TRÙNG MÃ\")" % TPq, '=0', 'zero',
      'Phải bằng 0. Cùng 1 cửa hàng nằm 2 dòng: dòng sau không tính số. Xóa dòng thừa (hỏi người phụ trách tuyến nên giữ dòng nào).'),
     ('Cửa hàng có số ĐÙI, RỌI nhưng KHÔNG có trong danh sách in', '=' + missing(TINHq, 'C') + '+' + missing(TPPq, 'C'), '=0', 'zero',
      'Phải bằng 0. Thêm cửa hàng vào dòng dự phòng cuối sheet Thành Phố (hoặc Miền Tây).'),
     ('Cửa hàng có số NGUYÊN MẢNH nhưng KHÔNG có trong danh sách in', '=' + missing(TINHq, 'D') + '+' + missing(TPPq, 'D'), '=0', 'zero',
      'Phải bằng 0. Thêm cửa hàng vào sheet Thành Phố hoặc Quận 21.'),
-    ('Số dòng thiếu cân (kg) trong FAST ở Thành Phố', "=COUNTIF(%s!$K$4:$K$1000,\"THIẾU KG\")" % TPq, '=0', 'warn',
-     'Chỉ tham khảo: có phiếu xuất nhưng số kg bằng 0.'),
     ('FAST có dữ liệu vượt dòng 4270 (FORM không đọc tới)', "=COUNTA(FAST!$A$4271:$A$20000)", '=0', 'zero',
      'Phải bằng 0. Nếu có, báo người phụ trách mở rộng sheet FORM.'),
     ('Ngày trong FAST so với ngày giao (Thành Phố)', "=IFERROR(INT(FAST!$A$7),0)", '=INT(NGAY_GIAO)', 'warn',

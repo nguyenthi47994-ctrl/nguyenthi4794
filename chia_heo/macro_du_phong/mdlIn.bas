@@ -121,7 +121,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         MsgBox VN("Sheet Th\u00e0nh Ph\u1ed1 ch\u01b0a c\u00f3 d\u1eef li\u1ec7u."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
         Exit Sub
     End If
-    v = ws.Range("B1:K" & lastRow).Value
+    v = ws.Range("B1:I" & lastRow).Value
     tieuDeKhuc = VN("\u0110\u00d9I, R\u1eccI KH\u00daC")
 
     ' 1. Tim cac dong tieu de tuyen (cot D = "DUI, ROI KHUC")
@@ -149,7 +149,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
                     loiDs = loiDs & "  - " & Txt(v(r, 1)) & " " & Txt(v(r, 2)) & " (" & Txt(v(r, 4)) & ")" & vbCrLf
                 End If
             End If
-            If Txt(v(r, 10)) <> "" Then nCanhBao = nCanhBao + 1
+            If Txt(v(r, 8)) <> "" Then nCanhBao = nCanhBao + 1
         End If
     Next r
     If nLoi > 0 Then
@@ -246,7 +246,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     ElseIf soLoiKT = 0 Then
         msg = msg & VN("Sheet KI\u1ec2M TRA: t\u1ea5t c\u1ea3 \u0111\u1ea1t.") & vbCrLf & vbCrLf
     End If
-    If nCanhBao > 0 Then msg = msg & VN("C\u00f3 ") & nCanhBao & VN(" d\u00f2ng c\u00f3 c\u1ea3nh b\u00e1o \u1edf c\u1ed9t K (kh\u00f4ng in) - xem sheet Th\u00e0nh Ph\u1ed1.") & vbCrLf & vbCrLf
+    If nCanhBao > 0 Then msg = msg & VN("C\u00f3 ") & nCanhBao & VN(" d\u00f2ng c\u00f3 c\u1ea3nh b\u00e1o \u1edf c\u1ed9t I (kh\u00f4ng in) - xem sheet Th\u00e0nh Ph\u1ed1.") & vbCrLf & vbCrLf
     msg = msg & VN("B\u1ea5m OK \u0111\u1ec3 m\u1edf b\u1eb1ng tr\u00ecnh duy\u1ec7t, r\u1ed3i d\u00f9ng Ctrl+P, ch\u1ecdn kh\u1ed5 A4 D\u1eccC \u0111\u1ec3 in.")
     MsgBox msg, vbInformation, VN("Xu\u1ea5t th\u00e0nh c\u00f4ng")
     MoFile duongDan

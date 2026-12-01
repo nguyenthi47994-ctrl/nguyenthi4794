@@ -120,7 +120,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         MsgBox VN("Sheet Thành Phố chưa có dữ liệu."), vbExclamation, VN("Không có dữ liệu")
         Exit Sub
     End If
-    v = ws.Range("B1:K" & lastRow).Value
+    v = ws.Range("B1:I" & lastRow).Value
     tieuDeKhuc = VN("ĐÙI, RỌI KHÚC")
 
     ' 1. Tim cac dong tieu de tuyen (cot D = "DUI, ROI KHUC")
@@ -148,7 +148,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
                     loiDs = loiDs & "  - " & Txt(v(r, 1)) & " " & Txt(v(r, 2)) & " (" & Txt(v(r, 4)) & ")" & vbCrLf
                 End If
             End If
-            If Txt(v(r, 10)) <> "" Then nCanhBao = nCanhBao + 1
+            If Txt(v(r, 8)) <> "" Then nCanhBao = nCanhBao + 1
         End If
     Next r
     If nLoi > 0 Then
@@ -245,7 +245,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     ElseIf soLoiKT = 0 Then
         msg = msg & VN("Sheet KIỂM TRA: tất cả đạt.") & vbCrLf & vbCrLf
     End If
-    If nCanhBao > 0 Then msg = msg & VN("Có ") & nCanhBao & VN(" dòng có cảnh báo ở cột K (không in) - xem sheet Thành Phố.") & vbCrLf & vbCrLf
+    If nCanhBao > 0 Then msg = msg & VN("Có ") & nCanhBao & VN(" dòng có cảnh báo ở cột I (không in) - xem sheet Thành Phố.") & vbCrLf & vbCrLf
     msg = msg & VN("Bấm OK để mở bằng trình duyệt, rồi dùng Ctrl+P, chọn khổ A4 DỌC để in.")
     MsgBox msg, vbInformation, VN("Xuất thành công")
     MoFile duongDan
