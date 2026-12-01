@@ -1,13 +1,22 @@
 Attribute VB_Name = "mdlTienIch"
 Option Explicit
 '=====================================================================
-' mdlTienIch - ham dung chung (v1.2)
+' mdlTienIch - ham dung chung (v1.3)
 ' Quy uoc ma sheet (CodeName): Sheet1 = Thanh Pho, Sheet2 = PHOI HEO THANH PHO,
 ' Sheet3 = Mien Tay, Sheet4 = Quan 21, Sheet5 = FORM, Sheet6 = FAST,
 ' Sheet7 = PHOI HEO TINH, Sheet8 = KIEM TRA
 ' Chu tieng Viet trong ma duoc viet dang \uXXXX qua ham VN() de khong bi loi font.
 '=====================================================================
-Public Const PHIEN_BAN As String = "v1.2"
+Public Const PHIEN_BAN As String = "v1.3"
+
+
+' HopThoai cua VBA chi hien duoc chu trong bang ma ANSI cua Windows (mat dau tieng Viet).
+' Dung MessageBoxW (Unicode) cua Windows thay cho HopThoai.
+#If VBA7 Then
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+#Else
+Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
+#End If
 
 Public g_buoc As String
 Private g_daLuu As Boolean
@@ -36,6 +45,19 @@ Public Function VN(ByVal s As String) As String
         p = InStr(s, "\u")
     Loop
     VN = r & s
+End Function
+
+Public Function HopThoai(ByVal noiDung As String, Optional ByVal kieu As Long = 0, Optional ByVal tieuDe As String = "") As Long
+    ' Hop thoai Unicode (hien du tieng Viet). Tra ve cung ma nhu HopThoai (vbYes, vbNo, vbCancel...).
+    On Error GoTo Mac
+#If VBA7 Then
+    HopThoai = MessageBoxW(CLngPtr(Application.hWnd), StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H10000)
+#Else
+    HopThoai = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H10000)
+#End If
+    Exit Function
+Mac:
+    HopThoai = MsgBox(noiDung, kieu, tieuDe)
 End Function
 
 Public Sub LuuTrangThai()
@@ -90,7 +112,7 @@ Public Sub BaoLoi(ByVal ten As String)
     GhiLog ten & " [buoc: " & g_buoc & "]", n, m
     t = VN("C\u00f3 l\u1ed7i khi ch\u1ea1y: ")
     If t = "" Then t = "Loi khi chay: "
-    MsgBox t & ten & vbCrLf & "Buoc: " & g_buoc & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
+    HopThoai t & ten & vbCrLf & "Buoc: " & g_buoc & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
            VN("Chi ti\u1ebft \u0111\u00e3 ghi v\u00e0o file log_loi.txt c\u00f9ng th\u01b0 m\u1ee5c v\u1edbi file Excel."), vbCritical, VN("B\u00e1o l\u1ed7i")
 End Sub
 
@@ -224,7 +246,7 @@ Public Function SaoLuu(ByVal lyDo As String) As Boolean
     Exit Function
 Loi:
     GhiLog "SaoLuu", Err.Number, Err.Description
-    SaoLuu = (MsgBox(VN("Kh\u00f4ng sao l\u01b0u \u0111\u01b0\u1ee3c file: ") & Err.Description & vbCrLf & vbCrLf & _
+    SaoLuu = (HopThoai(VN("Kh\u00f4ng sao l\u01b0u \u0111\u01b0\u1ee3c file: ") & Err.Description & vbCrLf & vbCrLf & _
                       VN("V\u1eabn ti\u1ebfp t\u1ee5c (kh\u00f4ng c\u00f3 b\u1ea3n sao l\u01b0u)?"), vbYesNo + vbExclamation + vbDefaultButton2, VN("Sao l\u01b0u")) = vbYes)
 End Function
 
@@ -244,7 +266,7 @@ Public Function LuuHTML(ByVal duongDan As String, ByVal noiDung As String) As Bo
     Exit Function
 Loi:
     GhiLog "LuuHTML", Err.Number, Err.Description
-    MsgBox VN("Kh\u00f4ng ghi \u0111\u01b0\u1ee3c file: ") & duongDan & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
+    HopThoai VN("Kh\u00f4ng ghi \u0111\u01b0\u1ee3c file: ") & duongDan & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
            VN("N\u1ebfu file \u0111ang m\u1edf \u1edf n\u01a1i kh\u00e1c, h\u00e3y \u0111\u00f3ng l\u1ea1i r\u1ed3i th\u1eed l\u1ea1i."), vbCritical, VN("L\u1ed7i ghi file")
 End Function
 
@@ -267,5 +289,5 @@ Public Sub XemTruocIn()
     ActiveSheet.PrintPreview
     Exit Sub
 Loi:
-    MsgBox VN("Kh\u00f4ng m\u1edf \u0111\u01b0\u1ee3c xem tr\u01b0\u1edbc in.") & vbCrLf & VN("Ki\u1ec3m tra m\u00e1y in m\u1eb7c \u0111\u1ecbnh \u0111\u00e3 c\u00e0i ch\u01b0a.") & vbCrLf & vbCrLf & Err.Description, vbExclamation, VN("Xem tr\u01b0\u1edbc in")
+    HopThoai VN("Kh\u00f4ng m\u1edf \u0111\u01b0\u1ee3c xem tr\u01b0\u1edbc in.") & vbCrLf & VN("Ki\u1ec3m tra m\u00e1y in m\u1eb7c \u0111\u1ecbnh \u0111\u00e3 c\u00e0i ch\u01b0a.") & vbCrLf & vbCrLf & Err.Description, vbExclamation, VN("Xem tr\u01b0\u1edbc in")
 End Sub

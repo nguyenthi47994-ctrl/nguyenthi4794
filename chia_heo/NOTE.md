@@ -1,9 +1,9 @@
 # NOTE - File chia heo Tổ Tươi Sống (ToTS)
 
 **Tên app:** File Excel chia heo (xlsm) - Thi, tổ phó, thủ kho hàng tươi sống
-**Phiên bản hiện tại:** v1.2 (01/12/2026) - sửa lỗi macro "Type mismatch" khi bấm NẠP; macro báo rõ "bước" khi lỗi
-**File chính:** `File_chia_heo_ToTS_v1.2.xlsm`
-**Bản cũ (đã sao lưu):** `_backup/File_chia_heo_ToTS_v1.0_goc.xlsm`, `_backup/File_chia_heo_ToTS_v1.1.xlsm`
+**Phiên bản hiện tại:** v1.3 (01/12/2026) - hộp thoại macro dùng MessageBoxW (hiện đủ tiếng Việt); v1.2 gia cố lỗi Type mismatch
+**File chính:** `File_chia_heo_ToTS_v1.3.xlsm`
+**Bản cũ (đã sao lưu):** `_backup/` (v1.0 gốc, v1.1, v1.2)
 
 ## Cách dùng mỗi ngày
 1. Sheet FAST: bấm XÓA DỮ LIỆU FAST -> NẠP FAST (file bảng kê từ phần mềm phiếu).
@@ -21,7 +21,7 @@
 - Mỗi lần XÓA/NẠP: hỏi lại + tự sao lưu vào `_backup` (giữ 30 bản). Lỗi macro ghi `log_loi.txt`.
 - Dòng cửa hàng trùng mã: dòng sau không tính số, hiện "TRÙNG MÃ".
 - FORM bảo vệ không mật khẩu (bản gốc có mật khẩu riêng, không lấy được).
-- Chữ tiếng Việt trong macro viết bằng \uXXXX qua hàm VN() để không bị lỗi font.
+- Chữ tiếng Việt trong macro viết bằng \uXXXX qua hàm VN(). MsgBox của VBA chỉ hiện chữ theo bảng mã ANSI nên mất dấu -> mọi hộp thoại dùng HopThoai() (MessageBoxW, Unicode); nhập số dùng Application.InputBox.
 
 ## Mã sheet (CodeName) dùng trong macro
 Sheet1 = Thành Phố | Sheet2 = PHƠI HEO THÀNH PHỐ | Sheet3 = Miền Tây | Sheet4 = Quận 21 | Sheet5 = FORM (ẩn) | Sheet6 = FAST | Sheet7 = PHƠI HEO TỈNH | Sheet8 = KIỂM TRA

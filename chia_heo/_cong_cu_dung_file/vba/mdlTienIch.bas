@@ -1,12 +1,21 @@
 Option Explicit
 '=====================================================================
-' mdlTienIch - ham dung chung (v1.2)
+' mdlTienIch - ham dung chung (v1.3)
 ' Quy uoc ma sheet (CodeName): Sheet1 = Thanh Pho, Sheet2 = PHOI HEO THANH PHO,
 ' Sheet3 = Mien Tay, Sheet4 = Quan 21, Sheet5 = FORM, Sheet6 = FAST,
 ' Sheet7 = PHOI HEO TINH, Sheet8 = KIEM TRA
 ' Chu tieng Viet trong ma duoc viet dang \uXXXX qua ham VN() de khong bi loi font.
 '=====================================================================
-Public Const PHIEN_BAN As String = "v1.2"
+Public Const PHIEN_BAN As String = "v1.3"
+
+
+' HopThoai cua VBA chi hien duoc chu trong bang ma ANSI cua Windows (mat dau tieng Viet).
+' Dung MessageBoxW (Unicode) cua Windows thay cho HopThoai.
+#If VBA7 Then
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+#Else
+Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
+#End If
 
 Public g_buoc As String
 Private g_daLuu As Boolean
@@ -35,6 +44,19 @@ Public Function VN(ByVal s As String) As String
         p = InStr(s, "\u")
     Loop
     VN = r & s
+End Function
+
+Public Function HopThoai(ByVal noiDung As String, Optional ByVal kieu As Long = 0, Optional ByVal tieuDe As String = "") As Long
+    ' Hop thoai Unicode (hien du tieng Viet). Tra ve cung ma nhu HopThoai (vbYes, vbNo, vbCancel...).
+    On Error GoTo Mac
+#If VBA7 Then
+    HopThoai = MessageBoxW(CLngPtr(Application.hWnd), StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H10000)
+#Else
+    HopThoai = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H10000)
+#End If
+    Exit Function
+Mac:
+    HopThoai = MsgBox(noiDung, kieu, tieuDe)
 End Function
 
 Public Sub LuuTrangThai()
@@ -89,7 +111,7 @@ Public Sub BaoLoi(ByVal ten As String)
     GhiLog ten & " [buoc: " & g_buoc & "]", n, m
     t = VN("Có lỗi khi chạy: ")
     If t = "" Then t = "Loi khi chay: "
-    MsgBox t & ten & vbCrLf & "Buoc: " & g_buoc & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
+    HopThoai t & ten & vbCrLf & "Buoc: " & g_buoc & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
            VN("Chi tiết đã ghi vào file log_loi.txt cùng thư mục với file Excel."), vbCritical, VN("Báo lỗi")
 End Sub
 
@@ -223,7 +245,7 @@ Public Function SaoLuu(ByVal lyDo As String) As Boolean
     Exit Function
 Loi:
     GhiLog "SaoLuu", Err.Number, Err.Description
-    SaoLuu = (MsgBox(VN("Không sao lưu được file: ") & Err.Description & vbCrLf & vbCrLf & _
+    SaoLuu = (HopThoai(VN("Không sao lưu được file: ") & Err.Description & vbCrLf & vbCrLf & _
                       VN("Vẫn tiếp tục (không có bản sao lưu)?"), vbYesNo + vbExclamation + vbDefaultButton2, VN("Sao lưu")) = vbYes)
 End Function
 
@@ -243,7 +265,7 @@ Public Function LuuHTML(ByVal duongDan As String, ByVal noiDung As String) As Bo
     Exit Function
 Loi:
     GhiLog "LuuHTML", Err.Number, Err.Description
-    MsgBox VN("Không ghi được file: ") & duongDan & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
+    HopThoai VN("Không ghi được file: ") & duongDan & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
            VN("Nếu file đang mở ở nơi khác, hãy đóng lại rồi thử lại."), vbCritical, VN("Lỗi ghi file")
 End Function
 
@@ -266,5 +288,5 @@ Public Sub XemTruocIn()
     ActiveSheet.PrintPreview
     Exit Sub
 Loi:
-    MsgBox VN("Không mở được xem trước in.") & vbCrLf & VN("Kiểm tra máy in mặc định đã cài chưa.") & vbCrLf & vbCrLf & Err.Description, vbExclamation, VN("Xem trước in")
+    HopThoai VN("Không mở được xem trước in.") & vbCrLf & VN("Kiểm tra máy in mặc định đã cài chưa.") & vbCrLf & vbCrLf & Err.Description, vbExclamation, VN("Xem trước in")
 End Sub

@@ -6,7 +6,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell, xl_col_to_name
 SRC = '/tmp/claude-0/-home-user-nguyenthi4794/de6ec040-d56e-5393-8eee-8707435d8626/scratchpad/x/cells.pkl'
 OUT = sys.argv[1]
 BIN = sys.argv[2]
-VER = 'v1.2'
+VER = 'v1.3'
 d = pickle.load(open(SRC, 'rb'))
 
 # ------------------------------------------------------------------ dữ liệu gốc

@@ -23,7 +23,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
     Set ws = Sheet3
     lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If lastRow < 4 Then
-        MsgBox VN("Sheet Mi\u1ec1n T\u00e2y ch\u01b0a c\u00f3 d\u1eef li\u1ec7u."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
+        HopThoai VN("Sheet Mi\u1ec1n T\u00e2y ch\u01b0a c\u00f3 d\u1eef li\u1ec7u."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
         Exit Sub
     End If
     v = ws.Range("A1:C" & lastRow).Value
@@ -61,7 +61,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
     html = html & "</body></html>"
 
     If nPhieu = 0 Then
-        MsgBox VN("Kh\u00f4ng c\u00f3 qu\u1ea7y n\u00e0o c\u00f3 s\u1ed1 l\u01b0\u1ee3ng \u0111\u1ec3 xu\u1ea5t phi\u1ebfu."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
+        HopThoai VN("Kh\u00f4ng c\u00f3 qu\u1ea7y n\u00e0o c\u00f3 s\u1ed1 l\u01b0\u1ee3ng \u0111\u1ec3 xu\u1ea5t phi\u1ebfu."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
         Exit Sub
     End If
 
@@ -72,7 +72,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
           VN("T\u1ed5ng: ") & tongManh & VN(" m\u1ea3nh = ") & (tongManh * HeSoKhuc()) & VN(" r\u1ed5.") & vbCrLf & vbCrLf
     If soLe > 0 Then msg = msg & VN("CH\u00da \u00dd: c\u00f3 ") & soLe & VN(" qu\u1ea7y s\u1ed1 l\u01b0\u1ee3ng l\u1ebb (kh\u00f4ng ph\u1ea3i s\u1ed1 nguy\u00ean), h\u00e3y ki\u1ec3m tra l\u1ea1i.") & vbCrLf & vbCrLf
     msg = msg & VN("B\u1ea5m OK \u0111\u1ec3 m\u1edf b\u1eb1ng tr\u00ecnh duy\u1ec7t, r\u1ed3i d\u00f9ng Ctrl+P, ch\u1ecdn kh\u1ed5 A4 NGANG \u0111\u1ec3 in.")
-    MsgBox msg, vbInformation, VN("Xu\u1ea5t phi\u1ebfu th\u00e0nh c\u00f4ng")
+    HopThoai msg, vbInformation, VN("Xu\u1ea5t phi\u1ebfu th\u00e0nh c\u00f4ng")
     MoFile duongDan
     Exit Sub
 Loi:
@@ -118,7 +118,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     Set ws = Sheet1
     lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If lastRow < 4 Then
-        MsgBox VN("Sheet Th\u00e0nh Ph\u1ed1 ch\u01b0a c\u00f3 d\u1eef li\u1ec7u."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
+        HopThoai VN("Sheet Th\u00e0nh Ph\u1ed1 ch\u01b0a c\u00f3 d\u1eef li\u1ec7u."), vbExclamation, VN("Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u")
         Exit Sub
     End If
     v = ws.Range("B1:I" & lastRow).Value
@@ -134,7 +134,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         End If
     Next r
     If nHdr = 0 Then
-        MsgBox VN("Kh\u00f4ng t\u00ecm th\u1ea5y d\u00f2ng ti\u00eau \u0111\u1ec1 tuy\u1ebfn (c\u1ed9t \u0110\u00d9I, R\u1eccI KH\u00daC)."), vbCritical, VN("L\u1ed7i")
+        HopThoai VN("Kh\u00f4ng t\u00ecm th\u1ea5y d\u00f2ng ti\u00eau \u0111\u1ec1 tuy\u1ebfn (c\u1ed9t \u0110\u00d9I, R\u1eccI KH\u00daC)."), vbCritical, VN("L\u1ed7i")
         Exit Sub
     End If
 
@@ -153,7 +153,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         End If
     Next r
     If nLoi > 0 Then
-        kq = MsgBox(VN("C\u00f3 ") & nLoi & VN(" c\u1eeda h\u00e0ng \u0111ang b\u00e1o L\u1ed6I / TR\u00d9NG M\u00c3:") & vbCrLf & vbCrLf & loiDs & vbCrLf & _
+        kq = HopThoai(VN("C\u00f3 ") & nLoi & VN(" c\u1eeda h\u00e0ng \u0111ang b\u00e1o L\u1ed6I / TR\u00d9NG M\u00c3:") & vbCrLf & vbCrLf & loiDs & vbCrLf & _
                     VN("C\u00e1c d\u00f2ng n\u00e0y CH\u01afA \u0111\u01b0\u1ee3c t\u00ednh v\u00e0o t\u1ed5ng r\u1ed5 tr\u00ean phi\u1ebfu.") & vbCrLf & VN("V\u1eabn ti\u1ebfp t\u1ee5c in?"), _
                     vbYesNo + vbExclamation + vbDefaultButton2, VN("C\u1ea3nh b\u00e1o tr\u01b0\u1edbc khi in"))
         If kq <> vbYes Then Exit Sub
@@ -248,7 +248,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     End If
     If nCanhBao > 0 Then msg = msg & VN("C\u00f3 ") & nCanhBao & VN(" d\u00f2ng c\u00f3 c\u1ea3nh b\u00e1o \u1edf c\u1ed9t I (kh\u00f4ng in) - xem sheet Th\u00e0nh Ph\u1ed1.") & vbCrLf & vbCrLf
     msg = msg & VN("B\u1ea5m OK \u0111\u1ec3 m\u1edf b\u1eb1ng tr\u00ecnh duy\u1ec7t, r\u1ed3i d\u00f9ng Ctrl+P, ch\u1ecdn kh\u1ed5 A4 D\u1eccC \u0111\u1ec3 in.")
-    MsgBox msg, vbInformation, VN("Xu\u1ea5t th\u00e0nh c\u00f4ng")
+    HopThoai msg, vbInformation, VN("Xu\u1ea5t th\u00e0nh c\u00f4ng")
     MoFile duongDan
     Exit Sub
 Loi:

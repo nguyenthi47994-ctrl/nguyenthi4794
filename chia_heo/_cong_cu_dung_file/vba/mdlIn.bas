@@ -22,7 +22,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
     Set ws = Sheet3
     lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If lastRow < 4 Then
-        MsgBox VN("Sheet Miền Tây chưa có dữ liệu."), vbExclamation, VN("Không có dữ liệu")
+        HopThoai VN("Sheet Miền Tây chưa có dữ liệu."), vbExclamation, VN("Không có dữ liệu")
         Exit Sub
     End If
     v = ws.Range("A1:C" & lastRow).Value
@@ -60,7 +60,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
     html = html & "</body></html>"
 
     If nPhieu = 0 Then
-        MsgBox VN("Không có quầy nào có số lượng để xuất phiếu."), vbExclamation, VN("Không có dữ liệu")
+        HopThoai VN("Không có quầy nào có số lượng để xuất phiếu."), vbExclamation, VN("Không có dữ liệu")
         Exit Sub
     End If
 
@@ -71,7 +71,7 @@ Public Sub XuatPhieuHTMLInTrinhDuyet()
           VN("Tổng: ") & tongManh & VN(" mảnh = ") & (tongManh * HeSoKhuc()) & VN(" rổ.") & vbCrLf & vbCrLf
     If soLe > 0 Then msg = msg & VN("CHÚ Ý: có ") & soLe & VN(" quầy số lượng lẻ (không phải số nguyên), hãy kiểm tra lại.") & vbCrLf & vbCrLf
     msg = msg & VN("Bấm OK để mở bằng trình duyệt, rồi dùng Ctrl+P, chọn khổ A4 NGANG để in.")
-    MsgBox msg, vbInformation, VN("Xuất phiếu thành công")
+    HopThoai msg, vbInformation, VN("Xuất phiếu thành công")
     MoFile duongDan
     Exit Sub
 Loi:
@@ -117,7 +117,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     Set ws = Sheet1
     lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
     If lastRow < 4 Then
-        MsgBox VN("Sheet Thành Phố chưa có dữ liệu."), vbExclamation, VN("Không có dữ liệu")
+        HopThoai VN("Sheet Thành Phố chưa có dữ liệu."), vbExclamation, VN("Không có dữ liệu")
         Exit Sub
     End If
     v = ws.Range("B1:I" & lastRow).Value
@@ -133,7 +133,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         End If
     Next r
     If nHdr = 0 Then
-        MsgBox VN("Không tìm thấy dòng tiêu đề tuyến (cột ĐÙI, RỌI KHÚC)."), vbCritical, VN("Lỗi")
+        HopThoai VN("Không tìm thấy dòng tiêu đề tuyến (cột ĐÙI, RỌI KHÚC)."), vbCritical, VN("Lỗi")
         Exit Sub
     End If
 
@@ -152,7 +152,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
         End If
     Next r
     If nLoi > 0 Then
-        kq = MsgBox(VN("Có ") & nLoi & VN(" cửa hàng đang báo LỖI / TRÙNG MÃ:") & vbCrLf & vbCrLf & loiDs & vbCrLf & _
+        kq = HopThoai(VN("Có ") & nLoi & VN(" cửa hàng đang báo LỖI / TRÙNG MÃ:") & vbCrLf & vbCrLf & loiDs & vbCrLf & _
                     VN("Các dòng này CHƯA được tính vào tổng rổ trên phiếu.") & vbCrLf & VN("Vẫn tiếp tục in?"), _
                     vbYesNo + vbExclamation + vbDefaultButton2, VN("Cảnh báo trước khi in"))
         If kq <> vbYes Then Exit Sub
@@ -247,7 +247,7 @@ Public Sub InPhoiThanhPhoHTML_ChuyenNghiep()
     End If
     If nCanhBao > 0 Then msg = msg & VN("Có ") & nCanhBao & VN(" dòng có cảnh báo ở cột I (không in) - xem sheet Thành Phố.") & vbCrLf & vbCrLf
     msg = msg & VN("Bấm OK để mở bằng trình duyệt, rồi dùng Ctrl+P, chọn khổ A4 DỌC để in.")
-    MsgBox msg, vbInformation, VN("Xuất thành công")
+    HopThoai msg, vbInformation, VN("Xuất thành công")
     MoFile duongDan
     Exit Sub
 Loi:

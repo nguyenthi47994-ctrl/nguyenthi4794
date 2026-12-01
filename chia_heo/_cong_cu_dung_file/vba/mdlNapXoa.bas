@@ -14,6 +14,7 @@ Public Sub NapDuLieuChonSheet()
     Dim k As Long
     Dim ds As String
     Dim lc As String
+    Dim lcv As Variant
     Dim dc As Long
     Dim dongDau As Long
     Dim dongCuoi As Long
@@ -25,11 +26,11 @@ Public Sub NapDuLieuChonSheet()
     g_buoc = "nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If Not LaSheetPhoi(wsD) Then
-        MsgBox VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
+        HopThoai VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
     If wsD.ProtectContents Then
-        MsgBox VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
+        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
         Exit Sub
     End If
 
@@ -47,10 +48,15 @@ Public Sub NapDuLieuChonSheet()
     For i = 1 To wbN.Sheets.Count
         ds = ds & i & ". " & wbN.Sheets(i).Name & vbCrLf
     Next i
-    ds = ds & vbCrLf & VN(">> Nhập SỐ THỨ TỰ của sheet cần lấy:")
     Application.ScreenUpdating = True
     g_buoc = "nap: nhap so thu tu sheet"
-    lc = InputBox(ds, VN("CHỌN SHEET"))
+    HopThoai ds & VN("Bấm OK rồi nhập SỐ THỨ TỰ của sheet cần lấy."), vbInformation, VN("CHỌN SHEET")
+    lcv = Application.InputBox(Prompt:=VN("Nhập SỐ THỨ TỰ sheet cần lấy (từ 1 đến ") & wbN.Sheets.Count & "):", Title:=VN("CHỌN SHEET"), Type:=2)
+    If VarType(lcv) = vbBoolean Then
+        lc = ""
+    Else
+        lc = CStr(lcv)
+    End If
     Application.ScreenUpdating = False
 
     If Trim$(lc) = "" Then
@@ -58,19 +64,19 @@ Public Sub NapDuLieuChonSheet()
         GoTo Thoat
     End If
     If Not IsNumeric(lc) Then
-        MsgBox VN("Chưa nhập số hoặc nhập sai!"), vbCritical, VN("Lỗi")
+        HopThoai VN("Chưa nhập số hoặc nhập sai!"), vbCritical, VN("Lỗi")
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
     k = CLng(lc)
     If k < 1 Or k > wbN.Sheets.Count Then
-        MsgBox VN("Số thứ tự không đúng!"), vbCritical, VN("Lỗi")
+        HopThoai VN("Số thứ tự không đúng!"), vbCritical, VN("Lỗi")
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
     g_buoc = "nap: lay sheet nguon"
     If TypeName(wbN.Sheets(k)) <> "Worksheet" Then
-        MsgBox VN("Mục số ") & k & VN(" không phải sheet dữ liệu (là biểu đồ). Chọn số khác."), vbCritical, VN("Lỗi")
+        HopThoai VN("Mục số ") & k & VN(" không phải sheet dữ liệu (là biểu đồ). Chọn số khác."), vbCritical, VN("Lỗi")
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
@@ -83,7 +89,7 @@ Public Sub NapDuLieuChonSheet()
     Set vis = wsN.UsedRange.SpecialCells(xlCellTypeVisible)
     On Error GoTo Loi
     If vis Is Nothing Then
-        MsgBox VN("Sheet '") & tenN & VN("' không có dữ liệu để lấy."), vbExclamation, VN("Không có dữ liệu")
+        HopThoai VN("Sheet '") & tenN & VN("' không có dữ liệu để lấy."), vbExclamation, VN("Không có dữ liệu")
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
@@ -93,7 +99,7 @@ Public Sub NapDuLieuChonSheet()
     dongDau = dc + 1
     If dc > 0 Then
         g_buoc = "nap: hoi xoa hay noi tiep"
-        kq = MsgBox(VN("Sheet đang có dữ liệu (đến dòng ") & dc & ")." & vbCrLf & vbCrLf & _
+        kq = HopThoai(VN("Sheet đang có dữ liệu (đến dòng ") & dc & ")." & vbCrLf & vbCrLf & _
                     VN("YES = Xóa hết dữ liệu cũ rồi nạp mới") & vbCrLf & _
                     VN("NO = Nạp nối tiếp vào cuối (giữ dữ liệu cũ)") & vbCrLf & _
                     VN("CANCEL = Hủy"), vbYesNoCancel + vbQuestion + vbDefaultButton2, VN("Nạp dữ liệu"))
@@ -124,7 +130,7 @@ Public Sub NapDuLieuChonSheet()
     wsD.Cells(1, 1).Select
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
-    MsgBox VN("Đã nạp xong dữ liệu từ sheet: ") & tenN & vbCrLf & _
+    HopThoai VN("Đã nạp xong dữ liệu từ sheet: ") & tenN & vbCrLf & _
            VN("Vào sheet ") & wsD.Name & VN(", từ dòng ") & dongDau & VN(" đến dòng ") & dongCuoi & "." & vbCrLf & vbCrLf & _
            VN("Hãy mở sheet KIỂM TRA để xem số liệu có khớp không."), vbInformation, VN("Hoàn tất")
 
@@ -146,19 +152,19 @@ Public Sub XoaSachToanBoDuLieu()
     g_buoc = "xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If Not LaSheetPhoi(ws) Then
-        MsgBox VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
+        HopThoai VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
     If ws.ProtectContents Then
-        MsgBox VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
+        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
         Exit Sub
     End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
-        MsgBox VN("Sheet này đã trống."), vbInformation, VN("Xóa dữ liệu")
+        HopThoai VN("Sheet này đã trống."), vbInformation, VN("Xóa dữ liệu")
         Exit Sub
     End If
-    If MsgBox(VN("XÓA toàn bộ dữ liệu của sheet ") & ws.Name & " (" & dc & VN(" dòng)?") & vbCrLf & vbCrLf & _
+    If HopThoai(VN("XÓA toàn bộ dữ liệu của sheet ") & ws.Name & " (" & dc & VN(" dòng)?") & vbCrLf & vbCrLf & _
               VN("File sẽ được sao lưu tự động trước khi xóa."), vbYesNo + vbExclamation + vbDefaultButton2, VN("Xác nhận xóa")) <> vbYes Then
         Exit Sub
     End If
@@ -169,7 +175,7 @@ Public Sub XoaSachToanBoDuLieu()
     g_buoc = "xoa: xoa noi dung"
     ws.Cells.ClearContents
     ws.Cells(1, 1).Select
-    MsgBox VN("Đã xóa trống dữ liệu của sheet ") & ws.Name & ".", vbInformation, VN("Hoàn tất")
+    HopThoai VN("Đã xóa trống dữ liệu của sheet ") & ws.Name & ".", vbInformation, VN("Hoàn tất")
 
 Thoat:
     KhoiPhucTrangThai
@@ -199,11 +205,11 @@ Public Sub NapDuLieuCopyPasteA1()
     g_buoc = "FAST nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If wsD.CodeName <> "Sheet6" Then
-        MsgBox VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
+        HopThoai VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
     If wsD.ProtectContents Then
-        MsgBox VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
+        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
         Exit Sub
     End If
 
@@ -216,7 +222,7 @@ Public Sub NapDuLieuCopyPasteA1()
     g_buoc = "FAST nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
     If TypeName(wbN.Sheets(1)) <> "Worksheet" Then
-        MsgBox VN("Sheet đầu tiên của file không phải sheet dữ liệu."), vbCritical, VN("Lỗi")
+        HopThoai VN("Sheet đầu tiên của file không phải sheet dữ liệu."), vbCritical, VN("Lỗi")
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
@@ -231,7 +237,7 @@ Public Sub NapDuLieuCopyPasteA1()
     If Txt(wsN.Range("AR6").Value) <> VN("Số mảnh/Con") Then sai = sai & VN("- Ô AR6 phải là 'Số mảnh/Con'") & vbCrLf
     If sai <> "" Then
         Application.ScreenUpdating = True
-        kq = MsgBox(VN("File này có vẻ KHÔNG đúng dạng bảng kê FAST:") & vbCrLf & vbCrLf & sai & vbCrLf & _
+        kq = HopThoai(VN("File này có vẻ KHÔNG đúng dạng bảng kê FAST:") & vbCrLf & vbCrLf & sai & vbCrLf & _
                     VN("Các công thức chia heo sẽ đọc sai nếu nạp file này.") & vbCrLf & VN("Vẫn nạp?"), _
                     vbYesNo + vbExclamation + vbDefaultButton2, VN("Kiểm tra file nguồn"))
         Application.ScreenUpdating = False
@@ -244,7 +250,7 @@ Public Sub NapDuLieuCopyPasteA1()
     dc = DongCuoiCoDuLieu(wsD)
     If dc > 6 Then
         Application.ScreenUpdating = True
-        kq = MsgBox(VN("Sheet FAST đang có dữ liệu cũ (đến dòng ") & dc & ")." & vbCrLf & vbCrLf & _
+        kq = HopThoai(VN("Sheet FAST đang có dữ liệu cũ (đến dòng ") & dc & ")." & vbCrLf & vbCrLf & _
                     VN("Nạp mới sẽ XÓA dữ liệu cũ và thay bằng file vừa chọn.") & vbCrLf & _
                     VN("File được sao lưu tự động trước khi nạp.") & vbCrLf & VN("Tiếp tục?"), _
                     vbYesNo + vbQuestion + vbDefaultButton2, VN("Nạp FAST"))
@@ -297,7 +303,7 @@ Public Sub NapDuLieuCopyPasteA1()
         End If
     End If
     On Error GoTo Loi
-    MsgBox sai, vbInformation, VN("Hoàn tất")
+    HopThoai sai, vbInformation, VN("Hoàn tất")
 
 Thoat:
     KhoiPhucTrangThai
@@ -317,19 +323,19 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     g_buoc = "FAST xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If ws.CodeName <> "Sheet6" Then
-        MsgBox VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
+        HopThoai VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
     If ws.ProtectContents Then
-        MsgBox VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
+        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
         Exit Sub
     End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
-        MsgBox VN("Sheet FAST đã trống."), vbInformation, VN("Xóa dữ liệu")
+        HopThoai VN("Sheet FAST đã trống."), vbInformation, VN("Xóa dữ liệu")
         Exit Sub
     End If
-    If MsgBox(VN("XÓA toàn bộ dữ liệu và định dạng của sheet FAST (") & dc & VN(" dòng)?") & vbCrLf & vbCrLf & _
+    If HopThoai(VN("XÓA toàn bộ dữ liệu và định dạng của sheet FAST (") & dc & VN(" dòng)?") & vbCrLf & vbCrLf & _
               VN("File sẽ được sao lưu tự động trước khi xóa."), vbYesNo + vbExclamation + vbDefaultButton2, VN("Xác nhận xóa")) <> vbYes Then
         Exit Sub
     End If
@@ -342,7 +348,7 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     If ws.AutoFilterMode Then ws.AutoFilterMode = False
     ws.Cells(1, 1).Select
     Application.ScreenUpdating = True
-    MsgBox VN("Đã xóa sạch dữ liệu và khung kẻ của sheet FAST để chuẩn bị nạp lần sau."), vbInformation, VN("Hoàn tất")
+    HopThoai VN("Đã xóa sạch dữ liệu và khung kẻ của sheet FAST để chuẩn bị nạp lần sau."), vbInformation, VN("Hoàn tất")
 
 Thoat:
     KhoiPhucTrangThai
