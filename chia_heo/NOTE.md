@@ -1,9 +1,9 @@
 # NOTE - File chia heo Tổ Tươi Sống (ToTS)
 
 **Tên app:** File Excel chia heo (xlsm) - Thi, tổ phó, thủ kho hàng tươi sống
-**Phiên bản hiện tại:** v1.3 (01/12/2026) - hộp thoại macro dùng MessageBoxW (hiện đủ tiếng Việt); v1.2 gia cố lỗi Type mismatch
-**File chính:** `File_chia_heo_ToTS_v1.3.xlsm`
-**Bản cũ (đã sao lưu):** `_backup/` (v1.0 gốc, v1.1, v1.2)
+**Phiên bản hiện tại:** v1.4 (01/12/2026) - nút khối màu, khóa sheet; v1.3 hộp thoại Unicode; v1.2 gia cố lỗi Type mismatch
+**File chính:** `File_chia_heo_ToTS_v1.4.xlsm`
+**Bản cũ (đã sao lưu):** `_backup/` (v1.0 gốc, v1.1, v1.2, v1.3)
 
 ## Cách dùng mỗi ngày
 1. Sheet FAST: bấm XÓA DỮ LIỆU FAST -> NẠP FAST (file bảng kê từ phần mềm phiếu).
@@ -22,6 +22,11 @@
 - Dòng cửa hàng trùng mã: dòng sau không tính số, hiện "TRÙNG MÃ".
 - FORM bảo vệ không mật khẩu (bản gốc có mật khẩu riêng, không lấy được).
 - Chữ tiếng Việt trong macro viết bằng \uXXXX qua hàm VN(). MsgBox của VBA chỉ hiện chữ theo bảng mã ANSI nên mất dấu -> mọi hộp thoại dùng HopThoai() (MessageBoxW, Unicode); nhập số dùng Application.InputBox.
+
+## Khóa sheet và nút (v1.4)
+- Mọi sheet (trừ FORM ẩn) đã **khóa, không mật khẩu**. Nút macro tự mở khóa khi chạy rồi khóa lại. Ô vàng (ngày Miền Tây B2, hệ số rổ ở KIỂM TRA) để mở sẵn.
+- Muốn sửa công thức/dữ liệu: thẻ Review > Unprotect Sheet (không cần mật khẩu). Muốn đặt mật khẩu: Review > Protect Sheet (nếu đặt mật khẩu thì nút NẠP/XÓA báo "sheet đang khóa bằng mật khẩu", phải bỏ khóa trước).
+- Nút là hình khối màu (xanh lá = nạp, đỏ = xóa, xanh dương = kiểm tra, cam = in HTML, xám = xem trước in), gán macro dạng `[0]!Tên`. **Chưa thử trên Excel thật.** Nếu bấm không chạy: chuột phải nút > Assign Macro > chọn đúng tên macro.
 
 ## Mã sheet (CodeName) dùng trong macro
 Sheet1 = Thành Phố | Sheet2 = PHƠI HEO THÀNH PHỐ | Sheet3 = Miền Tây | Sheet4 = Quận 21 | Sheet5 = FORM (ẩn) | Sheet6 = FAST | Sheet7 = PHƠI HEO TỈNH | Sheet8 = KIỂM TRA

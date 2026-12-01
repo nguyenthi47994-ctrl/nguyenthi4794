@@ -30,10 +30,6 @@ Public Sub NapDuLieuChonSheet()
         HopThoai VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet PH\u01a0I HEO T\u1ec8NH ho\u1eb7c PH\u01a0I HEO TH\u00c0NH PH\u1ed0."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If wsD.ProtectContents Then
-        HopThoai VN("Sheet \u0111ang b\u1ecb kh\u00f3a b\u1ea3o v\u1ec7. H\u00e3y b\u1ecf kh\u00f3a r\u1ed3i n\u1ea1p l\u1ea1i."), vbExclamation, VN("Sheet b\u1ecb kh\u00f3a")
-        Exit Sub
-    End If
 
     g_buoc = "nap: chon file"
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Ch\u1ecdn file PKD ch\u1ee9a d\u1eef li\u1ec7u ph\u01a1i"))
@@ -41,6 +37,8 @@ Public Sub NapDuLieuChonSheet()
 
     LuuTrangThai
     Application.ScreenUpdating = False
+    g_buoc = "nap: bo khoa sheet"
+    If Not MoKhoaSheet(wsD) Then GoTo Thoat
     g_buoc = "nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
 
@@ -136,6 +134,7 @@ Public Sub NapDuLieuChonSheet()
            VN("H\u00e3y m\u1edf sheet KI\u1ec2M TRA \u0111\u1ec3 xem s\u1ed1 li\u1ec7u c\u00f3 kh\u1edbp kh\u00f4ng."), vbInformation, VN("Ho\u00e0n t\u1ea5t")
 
 Thoat:
+    If Not wsD Is Nothing Then KhoaSheet wsD
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -156,10 +155,6 @@ Public Sub XoaSachToanBoDuLieu()
         HopThoai VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet PH\u01a0I HEO T\u1ec8NH ho\u1eb7c PH\u01a0I HEO TH\u00c0NH PH\u1ed0."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If ws.ProtectContents Then
-        HopThoai VN("Sheet \u0111ang b\u1ecb kh\u00f3a b\u1ea3o v\u1ec7. H\u00e3y b\u1ecf kh\u00f3a r\u1ed3i x\u00f3a l\u1ea1i."), vbExclamation, VN("Sheet b\u1ecb kh\u00f3a")
-        Exit Sub
-    End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
         HopThoai VN("Sheet n\u00e0y \u0111\u00e3 tr\u1ed1ng."), vbInformation, VN("X\u00f3a d\u1eef li\u1ec7u")
@@ -171,6 +166,8 @@ Public Sub XoaSachToanBoDuLieu()
     End If
 
     LuuTrangThai
+    g_buoc = "xoa: bo khoa sheet"
+    If Not MoKhoaSheet(ws) Then GoTo Thoat
     g_buoc = "xoa: sao luu"
     If Not SaoLuu("xoa") Then GoTo Thoat
     g_buoc = "xoa: xoa noi dung"
@@ -179,6 +176,7 @@ Public Sub XoaSachToanBoDuLieu()
     HopThoai VN("\u0110\u00e3 x\u00f3a tr\u1ed1ng d\u1eef li\u1ec7u c\u1ee7a sheet ") & ws.Name & ".", vbInformation, VN("Ho\u00e0n t\u1ea5t")
 
 Thoat:
+    If Not ws Is Nothing Then KhoaSheet ws
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -209,10 +207,6 @@ Public Sub NapDuLieuCopyPasteA1()
         HopThoai VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If wsD.ProtectContents Then
-        HopThoai VN("Sheet \u0111ang b\u1ecb kh\u00f3a b\u1ea3o v\u1ec7. H\u00e3y b\u1ecf kh\u00f3a r\u1ed3i n\u1ea1p l\u1ea1i."), vbExclamation, VN("Sheet b\u1ecb kh\u00f3a")
-        Exit Sub
-    End If
 
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Ch\u1ecdn file b\u1ea3ng k\u00ea FAST (xu\u1ea5t t\u1eeb ph\u1ea7n m\u1ec1m phi\u1ebfu)"))
     If VarType(fN) = vbBoolean Then Exit Sub
@@ -220,6 +214,8 @@ Public Sub NapDuLieuCopyPasteA1()
     LuuTrangThai
     Application.ScreenUpdating = False
     Application.DisplayAlerts = False
+    g_buoc = "FAST nap: bo khoa sheet"
+    If Not MoKhoaSheet(wsD) Then GoTo Thoat
     g_buoc = "FAST nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
     If TypeName(wbN.Sheets(1)) <> "Worksheet" Then
@@ -307,6 +303,7 @@ Public Sub NapDuLieuCopyPasteA1()
     HopThoai sai, vbInformation, VN("Ho\u00e0n t\u1ea5t")
 
 Thoat:
+    If Not wsD Is Nothing Then KhoaSheet wsD
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -327,10 +324,6 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
         HopThoai VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If ws.ProtectContents Then
-        HopThoai VN("Sheet \u0111ang b\u1ecb kh\u00f3a b\u1ea3o v\u1ec7. H\u00e3y b\u1ecf kh\u00f3a r\u1ed3i x\u00f3a l\u1ea1i."), vbExclamation, VN("Sheet b\u1ecb kh\u00f3a")
-        Exit Sub
-    End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
         HopThoai VN("Sheet FAST \u0111\u00e3 tr\u1ed1ng."), vbInformation, VN("X\u00f3a d\u1eef li\u1ec7u")
@@ -342,6 +335,8 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     End If
 
     LuuTrangThai
+    g_buoc = "FAST xoa: bo khoa sheet"
+    If Not MoKhoaSheet(ws) Then GoTo Thoat
     If Not SaoLuu("xoaFAST") Then GoTo Thoat
     Application.ScreenUpdating = False
     ws.Cells.ClearContents
@@ -352,6 +347,7 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     HopThoai VN("\u0110\u00e3 x\u00f3a s\u1ea1ch d\u1eef li\u1ec7u v\u00e0 khung k\u1ebb c\u1ee7a sheet FAST \u0111\u1ec3 chu\u1ea9n b\u1ecb n\u1ea1p l\u1ea7n sau."), vbInformation, VN("Ho\u00e0n t\u1ea5t")
 
 Thoat:
+    If Not ws Is Nothing Then KhoaSheet ws
     KhoiPhucTrangThai
     Exit Sub
 Loi:

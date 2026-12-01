@@ -6,7 +6,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell, xl_col_to_name
 SRC = '/tmp/claude-0/-home-user-nguyenthi4794/de6ec040-d56e-5393-8eee-8707435d8626/scratchpad/x/cells.pkl'
 OUT = sys.argv[1]
 BIN = sys.argv[2]
-VER = 'v1.3'
+VER = 'v1.4'
 d = pickle.load(open(SRC, 'rb'))
 
 # ------------------------------------------------------------------ dữ liệu gốc
@@ -40,6 +40,7 @@ f_title_c = fmt(bold=True, font_size=16, font_color='#FFFFFF', bg_color=NAVY, al
 f_band = fmt(bg_color=GREY)
 f_info = fmt(bold=True, font_size=12, bg_color=GREY, align='left', indent=1)
 f_date = fmt(bold=True, font_size=13, bg_color=YEL, align='center', border=1, border_color=BORDER, num_format='dd/mm/yyyy')
+f_date_in = fmt(bold=True, font_size=13, bg_color=YEL, align='center', border=1, border_color=BORDER, num_format='dd/mm/yyyy', locked=False)
 f_hdr = fmt(bold=True, font_size=12, bg_color=LBLUE, align='center', border=1, border_color=BORDER, text_wrap=True)
 f_hdr_date = fmt(bold=True, font_size=12, bg_color=LBLUE, align='center', border=1, border_color=BORDER, num_format='dd/mm/yyyy')
 f_hdr_l = fmt(bold=True, font_size=12, bg_color=LBLUE, align='left', indent=1, border=1, border_color=BORDER)
@@ -79,8 +80,20 @@ def q(k): return "'%s'" % NM[k]
 
 BTN_FONT_FIX = []   # (sheet index, macro) ghi nhớ
 
+import json
+BTN_MAP = {}
+BTN_COLORS = {'NapDuLieuChonSheet': '#2E7D32', 'NapDuLieuCopyPasteA1': '#2E7D32',
+              'XoaSachToanBoDuLieu': '#C0392B', 'XoaSachToanBoNoidungVaDinhDang': '#C0392B',
+              'MoSheetKiemTra': '#2F5597', 'XemTruocIn': '#5B6B7B',
+              'XuatPhieuHTMLInTrinhDuyet': '#D35400', 'InPhoiThanhPhoHTML_ChuyenNghiep': '#D35400'}
 def add_button(ws, cell, macro, caption, w=240, h=30, dx=0, dy=0):
-    ws.insert_button(cell, {'macro': macro, 'caption': caption, 'width': w, 'height': h, 'x_offset': dx, 'y_offset': dy})
+    """Nút dạng khối màu (hình chữ nhật), gán macro sau khi ghi file (xem package.py)."""
+    BTN_MAP[caption] = macro
+    ws.insert_textbox(cell, caption, {'width': w, 'height': h, 'x_offset': dx, 'y_offset': dy,
+                                      'font': {'name': 'Calibri', 'size': 12, 'bold': True, 'color': '#FFFFFF'},
+                                      'align': {'vertical': 'middle', 'horizontal': 'center'},
+                                      'fill': {'color': BTN_COLORS[macro]}, 'line': {'color': '#FFFFFF', 'width': 1.0},
+                                      'object_position': 3, 'description': caption})
 
 HE_SO_KHUC_CELL = None
 
@@ -133,7 +146,7 @@ ws.set_row(0, 30); ws.set_row(1, 26); ws.set_row(2, 34)
 ws.merge_range('A1:H1', 'CHIA HEO TỈNH - MIỀN TÂY', f_title_c)
 ws.write('A2', 'NGÀY CHIA:', fmt(bold=True, bg_color=GREY, align='right'))
 mt_date = datetime.datetime(2026, 11, 30)
-ws.write_datetime('B2', mt_date, f_date)
+ws.write_datetime('B2', mt_date, f_date_in)
 ws.data_validation('B2', {'validate': 'date', 'criteria': 'between', 'minimum': datetime.date(2020, 1, 1), 'maximum': datetime.date(2100, 12, 31),
                           'error_title': 'Sai ngày', 'error_message': 'Hãy nhập ngày đúng dạng dd/mm/yyyy', 'input_title': 'Ngày chia tỉnh', 'input_message': 'Nhập ngày chia heo tỉnh. Sheet Thành Phố tự lấy ngày này + 1.'})
 mt_rows = []   # danh sách (type, code, name)
@@ -476,9 +489,9 @@ ws.conditional_format('G8:G30', {'type': 'formula', 'criteria': '=OR(G8="LỆCH"
 r0 = 23
 ws.merge_range(r0, 1, r0, 7, 'HỆ SỐ QUY ĐỔI RỔ (có thể sửa ô vàng)', f_hdr_l)
 ws.write_string(r0 + 1, 2, 'Đùi, rọi khúc: số rổ cho mỗi mảnh', cellf(False, align='left', indent=1))
-ws.write_number(r0 + 1, 3, 2, fmt(bold=True, font_size=14, bg_color=YEL, align='center', border=1, border_color=BORDER))
+ws.write_number(r0 + 1, 3, 2, fmt(bold=True, font_size=14, bg_color=YEL, align='center', border=1, border_color=BORDER, locked=False))
 ws.write_string(r0 + 2, 2, 'Heo nguyên mảnh: số rổ cho mỗi con', cellf(False, align='left', indent=1))
-ws.write_number(r0 + 2, 3, 3, fmt(bold=True, font_size=14, bg_color=YEL, align='center', border=1, border_color=BORDER))
+ws.write_number(r0 + 2, 3, 3, fmt(bold=True, font_size=14, bg_color=YEL, align='center', border=1, border_color=BORDER, locked=False))
 # quy trình
 r1 = 27
 ws.merge_range(r1, 1, r1, 7, 'QUY TRÌNH MỖI NGÀY', f_hdr_l)
@@ -501,5 +514,9 @@ wb.define_name('NGAY_GIAO', "='Thành Phố'!$B$2")
 wb.define_name('KT_SOLOI', "='KIỂM TRA'!$D$4")
 wb.define_name('HE_SO_KHUC', "='KIỂM TRA'!$D$25")
 wb.define_name('HE_SO_NGUYEN', "='KIỂM TRA'!$D$26")
+# ------------------------------------------------------------------ khóa các sheet (nút macro tự mở khóa khi cần)
+for key in ('KT', 'TINH', 'TP_PHOI', 'MT', 'Q21', 'TP', 'FAST'):
+    S[key].protect('', {'autofilter': True, 'format_columns': True, 'select_locked_cells': True, 'select_unlocked_cells': True})
+json.dump(BTN_MAP, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buttons.json'), 'w', encoding='utf8'), ensure_ascii=False)
 wb.close()
 print('built', OUT, 'TP breaks', len(TP_BREAKS), 'MT breaks', len(breaks))

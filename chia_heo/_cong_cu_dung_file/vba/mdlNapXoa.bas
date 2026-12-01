@@ -29,10 +29,6 @@ Public Sub NapDuLieuChonSheet()
         HopThoai VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If wsD.ProtectContents Then
-        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
-        Exit Sub
-    End If
 
     g_buoc = "nap: chon file"
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Chọn file PKD chứa dữ liệu phơi"))
@@ -40,6 +36,8 @@ Public Sub NapDuLieuChonSheet()
 
     LuuTrangThai
     Application.ScreenUpdating = False
+    g_buoc = "nap: bo khoa sheet"
+    If Not MoKhoaSheet(wsD) Then GoTo Thoat
     g_buoc = "nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
 
@@ -135,6 +133,7 @@ Public Sub NapDuLieuChonSheet()
            VN("Hãy mở sheet KIỂM TRA để xem số liệu có khớp không."), vbInformation, VN("Hoàn tất")
 
 Thoat:
+    If Not wsD Is Nothing Then KhoaSheet wsD
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -155,10 +154,6 @@ Public Sub XoaSachToanBoDuLieu()
         HopThoai VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If ws.ProtectContents Then
-        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
-        Exit Sub
-    End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
         HopThoai VN("Sheet này đã trống."), vbInformation, VN("Xóa dữ liệu")
@@ -170,6 +165,8 @@ Public Sub XoaSachToanBoDuLieu()
     End If
 
     LuuTrangThai
+    g_buoc = "xoa: bo khoa sheet"
+    If Not MoKhoaSheet(ws) Then GoTo Thoat
     g_buoc = "xoa: sao luu"
     If Not SaoLuu("xoa") Then GoTo Thoat
     g_buoc = "xoa: xoa noi dung"
@@ -178,6 +175,7 @@ Public Sub XoaSachToanBoDuLieu()
     HopThoai VN("Đã xóa trống dữ liệu của sheet ") & ws.Name & ".", vbInformation, VN("Hoàn tất")
 
 Thoat:
+    If Not ws Is Nothing Then KhoaSheet ws
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -208,10 +206,6 @@ Public Sub NapDuLieuCopyPasteA1()
         HopThoai VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If wsD.ProtectContents Then
-        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi nạp lại."), vbExclamation, VN("Sheet bị khóa")
-        Exit Sub
-    End If
 
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Chọn file bảng kê FAST (xuất từ phần mềm phiếu)"))
     If VarType(fN) = vbBoolean Then Exit Sub
@@ -219,6 +213,8 @@ Public Sub NapDuLieuCopyPasteA1()
     LuuTrangThai
     Application.ScreenUpdating = False
     Application.DisplayAlerts = False
+    g_buoc = "FAST nap: bo khoa sheet"
+    If Not MoKhoaSheet(wsD) Then GoTo Thoat
     g_buoc = "FAST nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
     If TypeName(wbN.Sheets(1)) <> "Worksheet" Then
@@ -306,6 +302,7 @@ Public Sub NapDuLieuCopyPasteA1()
     HopThoai sai, vbInformation, VN("Hoàn tất")
 
 Thoat:
+    If Not wsD Is Nothing Then KhoaSheet wsD
     KhoiPhucTrangThai
     Exit Sub
 Loi:
@@ -326,10 +323,6 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
         HopThoai VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
         Exit Sub
     End If
-    If ws.ProtectContents Then
-        HopThoai VN("Sheet đang bị khóa bảo vệ. Hãy bỏ khóa rồi xóa lại."), vbExclamation, VN("Sheet bị khóa")
-        Exit Sub
-    End If
     dc = DongCuoiCoDuLieu(ws)
     If dc = 0 Then
         HopThoai VN("Sheet FAST đã trống."), vbInformation, VN("Xóa dữ liệu")
@@ -341,6 +334,8 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     End If
 
     LuuTrangThai
+    g_buoc = "FAST xoa: bo khoa sheet"
+    If Not MoKhoaSheet(ws) Then GoTo Thoat
     If Not SaoLuu("xoaFAST") Then GoTo Thoat
     Application.ScreenUpdating = False
     ws.Cells.ClearContents
@@ -351,6 +346,7 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     HopThoai VN("Đã xóa sạch dữ liệu và khung kẻ của sheet FAST để chuẩn bị nạp lần sau."), vbInformation, VN("Hoàn tất")
 
 Thoat:
+    If Not ws Is Nothing Then KhoaSheet ws
     KhoiPhucTrangThai
     Exit Sub
 Loi:

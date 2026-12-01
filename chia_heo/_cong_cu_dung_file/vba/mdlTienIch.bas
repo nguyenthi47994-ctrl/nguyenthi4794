@@ -1,12 +1,12 @@
 Option Explicit
 '=====================================================================
-' mdlTienIch - ham dung chung (v1.3)
+' mdlTienIch - ham dung chung (v1.4)
 ' Quy uoc ma sheet (CodeName): Sheet1 = Thanh Pho, Sheet2 = PHOI HEO THANH PHO,
 ' Sheet3 = Mien Tay, Sheet4 = Quan 21, Sheet5 = FORM, Sheet6 = FAST,
 ' Sheet7 = PHOI HEO TINH, Sheet8 = KIEM TRA
 ' Chu tieng Viet trong ma duoc viet dang \uXXXX qua ham VN() de khong bi loi font.
 '=====================================================================
-Public Const PHIEN_BAN As String = "v1.3"
+Public Const PHIEN_BAN As String = "v1.4"
 
 
 ' HopThoai cua VBA chi hien duoc chu trong bang ma ANSI cua Windows (mat dau tieng Viet).
@@ -58,6 +58,25 @@ Public Function HopThoai(ByVal noiDung As String, Optional ByVal kieu As Long = 
 Mac:
     HopThoai = MsgBox(noiDung, kieu, tieuDe)
 End Function
+
+Public Function MoKhoaSheet(ByVal ws As Worksheet) As Boolean
+    ' Bo khoa bao ve (khong mat khau) de macro ghi du lieu. Tra ve True neu san sang ghi.
+    On Error Resume Next
+    If ws.ProtectContents Then ws.Unprotect
+    On Error GoTo 0
+    If ws.ProtectContents Then
+        HopThoai VN("Sheet ") & ws.Name & VN(" đang khóa bằng mật khẩu. Hãy bỏ khóa (thẻ Review > Unprotect Sheet) rồi bấm lại nút."), vbExclamation, VN("Sheet bị khóa")
+        MoKhoaSheet = False
+    Else
+        MoKhoaSheet = True
+    End If
+End Function
+
+Public Sub KhoaSheet(ByVal ws As Worksheet)
+    ' Khoa lai sheet (khong mat khau) sau khi macro chay xong.
+    On Error Resume Next
+    ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True, AllowFiltering:=True, AllowFormattingColumns:=True
+End Sub
 
 Public Sub LuuTrangThai()
     g_scr = Application.ScreenUpdating
