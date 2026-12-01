@@ -18,11 +18,12 @@ Public Sub NapDuLieuChonSheet()
     Dim dc As Long
     Dim dongDau As Long
     Dim dongCuoi As Long
-    Dim kq As VbMsgBoxResult
+    Dim kq As Long
     Dim vis As Range
     Dim tenN As String
 
     On Error GoTo Loi
+    g_buoc = "nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If Not LaSheetPhoi(wsD) Then
         MsgBox VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet PH\u01a0I HEO T\u1ec8NH ho\u1eb7c PH\u01a0I HEO TH\u00c0NH PH\u1ed0."), vbExclamation, VN("Sai sheet")
@@ -33,19 +34,23 @@ Public Sub NapDuLieuChonSheet()
         Exit Sub
     End If
 
+    g_buoc = "nap: chon file"
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Ch\u1ecdn file PKD ch\u1ee9a d\u1eef li\u1ec7u ph\u01a1i"))
     If VarType(fN) = vbBoolean Then Exit Sub
 
     LuuTrangThai
     Application.ScreenUpdating = False
+    g_buoc = "nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
 
+    g_buoc = "nap: lap danh sach sheet"
     ds = VN("Danh s\u00e1ch c\u00e1c sheet trong file:") & vbCrLf & vbCrLf
     For i = 1 To wbN.Sheets.Count
         ds = ds & i & ". " & wbN.Sheets(i).Name & vbCrLf
     Next i
     ds = ds & vbCrLf & VN(">> Nh\u1eadp S\u1ed0 TH\u1ee8 T\u1ef0 c\u1ee7a sheet c\u1ea7n l\u1ea5y:")
     Application.ScreenUpdating = True
+    g_buoc = "nap: nhap so thu tu sheet"
     lc = InputBox(ds, VN("CH\u1eccN SHEET"))
     Application.ScreenUpdating = False
 
@@ -64,9 +69,16 @@ Public Sub NapDuLieuChonSheet()
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
+    g_buoc = "nap: lay sheet nguon"
+    If TypeName(wbN.Sheets(k)) <> "Worksheet" Then
+        MsgBox VN("M\u1ee5c s\u1ed1 ") & k & VN(" kh\u00f4ng ph\u1ea3i sheet d\u1eef li\u1ec7u (l\u00e0 bi\u1ec3u \u0111\u1ed3). Ch\u1ecdn s\u1ed1 kh\u00e1c."), vbCritical, VN("L\u1ed7i")
+        wbN.Close SaveChanges:=False
+        GoTo Thoat
+    End If
     Set wsN = wbN.Sheets(k)
     tenN = wsN.Name
 
+    g_buoc = "nap: lay vung du lieu"
     Set vis = Nothing
     On Error Resume Next
     Set vis = wsN.UsedRange.SpecialCells(xlCellTypeVisible)
@@ -77,9 +89,11 @@ Public Sub NapDuLieuChonSheet()
         GoTo Thoat
     End If
 
+    g_buoc = "nap: tim dong cuoi sheet dich"
     dc = DongCuoiCoDuLieu(wsD)
     dongDau = dc + 1
     If dc > 0 Then
+        g_buoc = "nap: hoi xoa hay noi tiep"
         kq = MsgBox(VN("Sheet \u0111ang c\u00f3 d\u1eef li\u1ec7u (\u0111\u1ebfn d\u00f2ng ") & dc & ")." & vbCrLf & vbCrLf & _
                     VN("YES = X\u00f3a h\u1ebft d\u1eef li\u1ec7u c\u0169 r\u1ed3i n\u1ea1p m\u1edbi") & vbCrLf & _
                     VN("NO = N\u1ea1p n\u1ed1i ti\u1ebfp v\u00e0o cu\u1ed1i (gi\u1eef d\u1eef li\u1ec7u c\u0169)") & vbCrLf & _
@@ -98,8 +112,10 @@ Public Sub NapDuLieuChonSheet()
         End If
     End If
 
+    g_buoc = "nap: copy"
     Application.Calculation = xlCalculationManual
     vis.Copy
+    g_buoc = "nap: dan gia tri"
     wsD.Activate
     wsD.Cells(dongDau, 1).PasteSpecial Paste:=xlPasteValues
     Application.CutCopyMode = False
@@ -128,6 +144,7 @@ Public Sub XoaSachToanBoDuLieu()
     Dim dc As Long
 
     On Error GoTo Loi
+    g_buoc = "xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If Not LaSheetPhoi(ws) Then
         MsgBox VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet PH\u01a0I HEO T\u1ec8NH ho\u1eb7c PH\u01a0I HEO TH\u00c0NH PH\u1ed0."), vbExclamation, VN("Sai sheet")
@@ -148,7 +165,9 @@ Public Sub XoaSachToanBoDuLieu()
     End If
 
     LuuTrangThai
+    g_buoc = "xoa: sao luu"
     If Not SaoLuu("xoa") Then GoTo Thoat
+    g_buoc = "xoa: xoa noi dung"
     ws.Cells.ClearContents
     ws.Cells(1, 1).Select
     MsgBox VN("\u0110\u00e3 x\u00f3a tr\u1ed1ng d\u1eef li\u1ec7u c\u1ee7a sheet ") & ws.Name & ".", vbInformation, VN("Ho\u00e0n t\u1ea5t")
@@ -171,13 +190,14 @@ Public Sub NapDuLieuCopyPasteA1()
     Dim dc As Long
     Dim cuoi As Long
     Dim nCot As Long
-    Dim kq As VbMsgBoxResult
+    Dim kq As Long
     Dim ngayFast As Variant
     Dim ngayGiao As Variant
     Dim lr As Long
     Dim lcn As Long
 
     On Error GoTo Loi
+    g_buoc = "FAST nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If wsD.CodeName <> "Sheet6" Then
         MsgBox VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet FAST."), vbExclamation, VN("Sai sheet")
@@ -194,8 +214,15 @@ Public Sub NapDuLieuCopyPasteA1()
     LuuTrangThai
     Application.ScreenUpdating = False
     Application.DisplayAlerts = False
+    g_buoc = "FAST nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
+    If TypeName(wbN.Sheets(1)) <> "Worksheet" Then
+        MsgBox VN("Sheet \u0111\u1ea7u ti\u00ean c\u1ee7a file kh\u00f4ng ph\u1ea3i sheet d\u1eef li\u1ec7u."), vbCritical, VN("L\u1ed7i")
+        wbN.Close SaveChanges:=False
+        GoTo Thoat
+    End If
     Set wsN = wbN.Sheets(1)
+    g_buoc = "FAST nap: kiem tra tieu de"
 
     ' Kiem tra dung cau truc bang ke: tieu de o dong 6
     sai = ""
@@ -233,6 +260,7 @@ Public Sub NapDuLieuCopyPasteA1()
         End If
     End If
 
+    g_buoc = "FAST nap: xoa cu va dan moi"
     Application.Calculation = xlCalculationManual
     wsD.Activate
     wsD.Cells.ClearContents
@@ -246,6 +274,7 @@ Public Sub NapDuLieuCopyPasteA1()
     Application.CutCopyMode = False
     wbN.Close SaveChanges:=False
 
+    g_buoc = "FAST nap: dat lai bo loc"
     ' Dat lai bo loc cho het vung du lieu (dong 6 la tieu de)
     cuoi = DongCuoiCoDuLieu(wsD)
     nCot = wsD.Cells(6, wsD.Columns.Count).End(xlToLeft).Column
@@ -286,6 +315,7 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     Dim dc As Long
 
     On Error GoTo Loi
+    g_buoc = "FAST xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If ws.CodeName <> "Sheet6" Then
         MsgBox VN("N\u00fat n\u00e0y ch\u1ec9 d\u00f9ng \u1edf sheet FAST."), vbExclamation, VN("Sai sheet")

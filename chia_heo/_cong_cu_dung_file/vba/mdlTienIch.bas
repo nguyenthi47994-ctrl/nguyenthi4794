@@ -1,13 +1,14 @@
 Option Explicit
 '=====================================================================
-' mdlTienIch - ham dung chung (v1.1)
+' mdlTienIch - ham dung chung (v1.2)
 ' Quy uoc ma sheet (CodeName): Sheet1 = Thanh Pho, Sheet2 = PHOI HEO THANH PHO,
 ' Sheet3 = Mien Tay, Sheet4 = Quan 21, Sheet5 = FORM, Sheet6 = FAST,
 ' Sheet7 = PHOI HEO TINH, Sheet8 = KIEM TRA
 ' Chu tieng Viet trong ma duoc viet dang \uXXXX qua ham VN() de khong bi loi font.
 '=====================================================================
-Public Const PHIEN_BAN As String = "v1.1"
+Public Const PHIEN_BAN As String = "v1.2"
 
+Public g_buoc As String
 Private g_daLuu As Boolean
 Private g_scr As Boolean
 Private g_alert As Boolean
@@ -15,11 +16,21 @@ Private g_events As Boolean
 Private g_calc As Long
 
 Public Function VN(ByVal s As String) As String
+    ' Doi \uXXXX thanh ky tu Unicode (khong dung CLng(chuoi) de tranh loi kieu du lieu)
     Dim p As Long
+    Dim k As Long
+    Dim d As Long
+    Dim v As Long
     Dim r As String
     p = InStr(s, "\u")
     Do While p > 0
-        r = r & Left$(s, p - 1) & ChrW(CLng("&H" & Mid$(s, p + 2, 4) & "&"))
+        v = 0
+        For k = 1 To 4
+            d = InStr("0123456789abcdef", LCase$(Mid$(s, p + 1 + k, 1))) - 1
+            If d < 0 Then d = 0
+            v = v * 16 + d
+        Next k
+        r = r & Left$(s, p - 1) & ChrW(v)
         s = Mid$(s, p + 6)
         p = InStr(s, "\u")
     Loop
@@ -71,10 +82,14 @@ End Sub
 Public Sub BaoLoi(ByVal ten As String)
     Dim n As Long
     Dim m As String
+    Dim t As String
     n = Err.Number
     m = Err.Description
-    GhiLog ten, n, m
-    MsgBox VN("Có lỗi khi chạy: ") & ten & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
+    On Error Resume Next
+    GhiLog ten & " [buoc: " & g_buoc & "]", n, m
+    t = VN("Có lỗi khi chạy: ")
+    If t = "" Then t = "Loi khi chay: "
+    MsgBox t & ten & vbCrLf & "Buoc: " & g_buoc & vbCrLf & vbCrLf & m & " (" & n & ")" & vbCrLf & vbCrLf & _
            VN("Chi tiết đã ghi vào file log_loi.txt cùng thư mục với file Excel."), vbCritical, VN("Báo lỗi")
 End Sub
 

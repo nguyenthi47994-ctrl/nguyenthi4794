@@ -17,11 +17,12 @@ Public Sub NapDuLieuChonSheet()
     Dim dc As Long
     Dim dongDau As Long
     Dim dongCuoi As Long
-    Dim kq As VbMsgBoxResult
+    Dim kq As Long
     Dim vis As Range
     Dim tenN As String
 
     On Error GoTo Loi
+    g_buoc = "nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If Not LaSheetPhoi(wsD) Then
         MsgBox VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
@@ -32,19 +33,23 @@ Public Sub NapDuLieuChonSheet()
         Exit Sub
     End If
 
+    g_buoc = "nap: chon file"
     fN = Application.GetOpenFilename("Excel (*.xls*),*.xls*", , VN("Chọn file PKD chứa dữ liệu phơi"))
     If VarType(fN) = vbBoolean Then Exit Sub
 
     LuuTrangThai
     Application.ScreenUpdating = False
+    g_buoc = "nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
 
+    g_buoc = "nap: lap danh sach sheet"
     ds = VN("Danh sách các sheet trong file:") & vbCrLf & vbCrLf
     For i = 1 To wbN.Sheets.Count
         ds = ds & i & ". " & wbN.Sheets(i).Name & vbCrLf
     Next i
     ds = ds & vbCrLf & VN(">> Nhập SỐ THỨ TỰ của sheet cần lấy:")
     Application.ScreenUpdating = True
+    g_buoc = "nap: nhap so thu tu sheet"
     lc = InputBox(ds, VN("CHỌN SHEET"))
     Application.ScreenUpdating = False
 
@@ -63,9 +68,16 @@ Public Sub NapDuLieuChonSheet()
         wbN.Close SaveChanges:=False
         GoTo Thoat
     End If
+    g_buoc = "nap: lay sheet nguon"
+    If TypeName(wbN.Sheets(k)) <> "Worksheet" Then
+        MsgBox VN("Mục số ") & k & VN(" không phải sheet dữ liệu (là biểu đồ). Chọn số khác."), vbCritical, VN("Lỗi")
+        wbN.Close SaveChanges:=False
+        GoTo Thoat
+    End If
     Set wsN = wbN.Sheets(k)
     tenN = wsN.Name
 
+    g_buoc = "nap: lay vung du lieu"
     Set vis = Nothing
     On Error Resume Next
     Set vis = wsN.UsedRange.SpecialCells(xlCellTypeVisible)
@@ -76,9 +88,11 @@ Public Sub NapDuLieuChonSheet()
         GoTo Thoat
     End If
 
+    g_buoc = "nap: tim dong cuoi sheet dich"
     dc = DongCuoiCoDuLieu(wsD)
     dongDau = dc + 1
     If dc > 0 Then
+        g_buoc = "nap: hoi xoa hay noi tiep"
         kq = MsgBox(VN("Sheet đang có dữ liệu (đến dòng ") & dc & ")." & vbCrLf & vbCrLf & _
                     VN("YES = Xóa hết dữ liệu cũ rồi nạp mới") & vbCrLf & _
                     VN("NO = Nạp nối tiếp vào cuối (giữ dữ liệu cũ)") & vbCrLf & _
@@ -97,8 +111,10 @@ Public Sub NapDuLieuChonSheet()
         End If
     End If
 
+    g_buoc = "nap: copy"
     Application.Calculation = xlCalculationManual
     vis.Copy
+    g_buoc = "nap: dan gia tri"
     wsD.Activate
     wsD.Cells(dongDau, 1).PasteSpecial Paste:=xlPasteValues
     Application.CutCopyMode = False
@@ -127,6 +143,7 @@ Public Sub XoaSachToanBoDuLieu()
     Dim dc As Long
 
     On Error GoTo Loi
+    g_buoc = "xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If Not LaSheetPhoi(ws) Then
         MsgBox VN("Nút này chỉ dùng ở sheet PHƠI HEO TỈNH hoặc PHƠI HEO THÀNH PHỐ."), vbExclamation, VN("Sai sheet")
@@ -147,7 +164,9 @@ Public Sub XoaSachToanBoDuLieu()
     End If
 
     LuuTrangThai
+    g_buoc = "xoa: sao luu"
     If Not SaoLuu("xoa") Then GoTo Thoat
+    g_buoc = "xoa: xoa noi dung"
     ws.Cells.ClearContents
     ws.Cells(1, 1).Select
     MsgBox VN("Đã xóa trống dữ liệu của sheet ") & ws.Name & ".", vbInformation, VN("Hoàn tất")
@@ -170,13 +189,14 @@ Public Sub NapDuLieuCopyPasteA1()
     Dim dc As Long
     Dim cuoi As Long
     Dim nCot As Long
-    Dim kq As VbMsgBoxResult
+    Dim kq As Long
     Dim ngayFast As Variant
     Dim ngayGiao As Variant
     Dim lr As Long
     Dim lcn As Long
 
     On Error GoTo Loi
+    g_buoc = "FAST nap: kiem tra sheet"
     Set wsD = ActiveSheet
     If wsD.CodeName <> "Sheet6" Then
         MsgBox VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")
@@ -193,8 +213,15 @@ Public Sub NapDuLieuCopyPasteA1()
     LuuTrangThai
     Application.ScreenUpdating = False
     Application.DisplayAlerts = False
+    g_buoc = "FAST nap: mo file nguon"
     Set wbN = Workbooks.Open(Filename:=CStr(fN), ReadOnly:=True, UpdateLinks:=0)
+    If TypeName(wbN.Sheets(1)) <> "Worksheet" Then
+        MsgBox VN("Sheet đầu tiên của file không phải sheet dữ liệu."), vbCritical, VN("Lỗi")
+        wbN.Close SaveChanges:=False
+        GoTo Thoat
+    End If
     Set wsN = wbN.Sheets(1)
+    g_buoc = "FAST nap: kiem tra tieu de"
 
     ' Kiem tra dung cau truc bang ke: tieu de o dong 6
     sai = ""
@@ -232,6 +259,7 @@ Public Sub NapDuLieuCopyPasteA1()
         End If
     End If
 
+    g_buoc = "FAST nap: xoa cu va dan moi"
     Application.Calculation = xlCalculationManual
     wsD.Activate
     wsD.Cells.ClearContents
@@ -245,6 +273,7 @@ Public Sub NapDuLieuCopyPasteA1()
     Application.CutCopyMode = False
     wbN.Close SaveChanges:=False
 
+    g_buoc = "FAST nap: dat lai bo loc"
     ' Dat lai bo loc cho het vung du lieu (dong 6 la tieu de)
     cuoi = DongCuoiCoDuLieu(wsD)
     nCot = wsD.Cells(6, wsD.Columns.Count).End(xlToLeft).Column
@@ -285,6 +314,7 @@ Public Sub XoaSachToanBoNoidungVaDinhDang()
     Dim dc As Long
 
     On Error GoTo Loi
+    g_buoc = "FAST xoa: kiem tra sheet"
     Set ws = ActiveSheet
     If ws.CodeName <> "Sheet6" Then
         MsgBox VN("Nút này chỉ dùng ở sheet FAST."), vbExclamation, VN("Sai sheet")

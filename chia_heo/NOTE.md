@@ -1,9 +1,9 @@
 # NOTE - File chia heo Tổ Tươi Sống (ToTS)
 
 **Tên app:** File Excel chia heo (xlsm) - Thi, tổ phó, thủ kho hàng tươi sống
-**Phiên bản hiện tại:** v1.1 (01/12/2026)
-**File chính:** `File_chia_heo_ToTS_v1.1.xlsm`
-**Bản gốc (đã sao lưu):** `_backup/File_chia_heo_ToTS_v1.0_goc.xlsm`
+**Phiên bản hiện tại:** v1.2 (01/12/2026) - sửa lỗi macro "Type mismatch" khi bấm NẠP; macro báo rõ "bước" khi lỗi
+**File chính:** `File_chia_heo_ToTS_v1.2.xlsm`
+**Bản cũ (đã sao lưu):** `_backup/File_chia_heo_ToTS_v1.0_goc.xlsm`, `_backup/File_chia_heo_ToTS_v1.1.xlsm`
 
 ## Cách dùng mỗi ngày
 1. Sheet FAST: bấm XÓA DỮ LIỆU FAST -> NẠP FAST (file bảng kê từ phần mềm phiếu).
@@ -28,7 +28,8 @@ Sheet1 = Thành Phố | Sheet2 = PHƠI HEO THÀNH PHỐ | Sheet3 = Miền Tây |
 Tên vùng: PHOIHEO, PHOIHEOTINH, NGAY_GIAO, KT_SOLOI, HE_SO_KHUC, HE_SO_NGUYEN.
 
 ## Đang làm dở / chờ Thi
-- **Chưa chạy thử macro trong Excel thật** (đã chạy thử trong LibreOffice: in Miền Tây, in Thành Phố, xóa, nạp phơi, nạp FAST đều đúng số). Thi thử từng nút trên bản sao.
+- Thi đã mở v1.1 trong Excel thật: bấm NẠP DỮ LIỆU PKD (sheet PHƠI HEO TỈNH) báo Run-time error 13 (Type mismatch). v1.2 đã gia cố, chờ Thi thử lại. Nếu còn lỗi: bấm Debug, chụp dòng vàng.
+- (cũ) **Chưa chạy thử macro trong Excel thật** (đã chạy thử trong LibreOffice: in Miền Tây, in Thành Phố, xóa, nạp phơi, nạp FAST đều đúng số). Thi thử từng nút trên bản sao.
 - 6 mã cửa hàng trùng ở sheet Thành Phố - Thi chưa muốn đụng dữ liệu, chưa xóa (xem BAO_CAO_v1.1.md). Sheet KIỂM TRA vẫn báo 1 mục đỏ cho đến khi xử lý.
 - Hỏi Thi: "Bình Dương" và "Bình Đường" (2 tuyến) có phải gõ nhầm không; mã DC18433 (Miền Tây) có thiếu số 0 không.
 - Nếu Excel báo lỗi project macro: mở Alt+F11, Import 3 file trong `macro_du_phong/` (mdlTienIch, mdlNapXoa, mdlIn).

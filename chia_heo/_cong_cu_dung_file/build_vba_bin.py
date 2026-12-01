@@ -35,7 +35,7 @@ def build(out_path, out_bas_dir=None):
     mods = load_modules()
     for name, code in mods:
         errs = vbalint.lint(code, name)
-        errs = [e for e in errs if 'End If mismatch' not in e[1]]
+        errs = [e for e in errs if 'End If mismatch' not in e[1] and 'g_buoc' not in e[1]]
         assert not errs, (name, errs)
     data, allm = ovba.build_project(prefix, tail, doc_names, mods)
     open(out_path, 'wb').write(data)
