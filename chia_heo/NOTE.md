@@ -1,0 +1,35 @@
+# NOTE - File chia heo Tổ Tươi Sống (ToTS)
+
+**Tên app:** File Excel chia heo (xlsm) - Thi, tổ phó, thủ kho hàng tươi sống
+**Phiên bản hiện tại:** v1.1 (01/12/2026)
+**File chính:** `File_chia_heo_ToTS_v1.1.xlsm`
+**Bản gốc (đã sao lưu):** `_backup/File_chia_heo_ToTS_v1.0_goc.xlsm`
+
+## Cách dùng mỗi ngày
+1. Sheet FAST: bấm XÓA DỮ LIỆU FAST -> NẠP FAST (file bảng kê từ phần mềm phiếu).
+2. Sheet PHƠI HEO TỈNH và PHƠI HEO THÀNH PHỐ: XÓA DỮ LIỆU -> NẠP DỮ LIỆU PKD (chọn file, nhập số thứ tự sheet).
+3. Sheet Miền Tây: sửa ô ngày vàng B2 (ngày chia tỉnh). Thành Phố tự lấy ngày + 1.
+4. Sheet KIỂM TRA: mục đỏ phải xử lý; mục vàng chỉ để tham khảo.
+5. In: Miền Tây = IN PHIẾU DÁN HÀNG; Thành Phố = IN PHƠI THÀNH PHỐ (HTML, mở trình duyệt, Ctrl+P).
+
+## Các lựa chọn đã chốt (v1.1)
+- FORM chỉ là bảng rút gọn lấy từ FAST (FAST là dữ liệu xuất từ phần mềm phiếu). FORM thêm cột E (kg, từ FAST cột Số lượng) và F (ĐÙI/RỌI).
+- Cột F sheet Thành Phố chỉ ghi số mảnh "5 (M)"; kg đưa sang cột Min/Max (kg mỗi mảnh) - cột kiểm tra, không in.
+- Hệ số rổ: đùi, rọi khúc = 2 rổ/mảnh; heo nguyên = 3 rổ/con (sửa ở sheet KIỂM TRA, ô vàng).
+- Mỗi lần XÓA/NẠP: hỏi lại + tự sao lưu vào `_backup` (giữ 30 bản). Lỗi macro ghi `log_loi.txt`.
+- Dòng cửa hàng trùng mã: dòng sau không tính số, hiện "TRÙNG MÃ".
+- FORM bảo vệ không mật khẩu (bản gốc có mật khẩu riêng, không lấy được).
+- Chữ tiếng Việt trong macro viết bằng \uXXXX qua hàm VN() để không bị lỗi font.
+
+## Mã sheet (CodeName) dùng trong macro
+Sheet1 = Thành Phố | Sheet2 = PHƠI HEO THÀNH PHỐ | Sheet3 = Miền Tây | Sheet4 = Quận 21 | Sheet5 = FORM (ẩn) | Sheet6 = FAST | Sheet7 = PHƠI HEO TỈNH | Sheet8 = KIỂM TRA
+Tên vùng: PHOIHEO, PHOIHEOTINH, NGAY_GIAO, KT_SOLOI, HE_SO_KHUC, HE_SO_NGUYEN.
+
+## Đang làm dở / chờ Thi
+- **Chưa chạy thử macro trong Excel thật** (đã chạy thử trong LibreOffice: in Miền Tây, in Thành Phố, xóa, nạp phơi, nạp FAST đều đúng số). Thi thử từng nút trên bản sao.
+- 6 mã cửa hàng trùng ở sheet Thành Phố - chờ Thi chọn dòng cần xóa (xem BAO_CAO_v1.1.md).
+- Hỏi Thi: "Bình Dương" và "Bình Đường" (2 tuyến) có phải gõ nhầm không; mã DC18433 (Miền Tây) có thiếu số 0 không.
+- Nếu Excel báo lỗi project macro: mở Alt+F11, Import 3 file trong `macro_du_phong/` (mdlTienIch, mdlNapXoa, mdlIn).
+
+## Dựng lại file (dành cho phiên làm việc sau)
+Thư mục `_cong_cu_dung_file/` (Python): `package.py` dựng xlsm; macro nguồn ở `vba/*.bas`; `ovba.py` ghi vbaProject.bin.
