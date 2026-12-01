@@ -1,9 +1,9 @@
 # NOTE - File chia heo Tổ Tươi Sống (ToTS)
 
 **Tên app:** File Excel chia heo (xlsm) - Thi, tổ phó, thủ kho hàng tươi sống
-**Phiên bản hiện tại:** v1.4 (01/12/2026) - nút khối màu, khóa sheet; v1.3 hộp thoại Unicode; v1.2 gia cố lỗi Type mismatch
-**File chính:** `File_chia_heo_ToTS_v1.4.xlsm`
-**Bản cũ (đã sao lưu):** `_backup/` (v1.0 gốc, v1.1, v1.2, v1.3)
+**Phiên bản hiện tại:** v1.5 (01/12/2026) - khóa sheet bằng mật khẩu tots, nút tự dùng mật khẩu (không hỏi); v1.4 nút khối màu; v1.3 hộp thoại Unicode; v1.2 gia cố Type mismatch
+**File chính:** `File_chia_heo_ToTS_v1.5.xlsm`
+**Bản cũ (đã sao lưu):** `_backup/` (v1.0 gốc, v1.1 đến v1.4)
 
 ## Cách dùng mỗi ngày
 1. Sheet FAST: bấm XÓA DỮ LIỆU FAST -> NẠP FAST (file bảng kê từ phần mềm phiếu).
@@ -23,9 +23,10 @@
 - FORM bảo vệ không mật khẩu (bản gốc có mật khẩu riêng, không lấy được).
 - Chữ tiếng Việt trong macro viết bằng \uXXXX qua hàm VN(). MsgBox của VBA chỉ hiện chữ theo bảng mã ANSI nên mất dấu -> mọi hộp thoại dùng HopThoai() (MessageBoxW, Unicode); nhập số dùng Application.InputBox.
 
-## Khóa sheet và nút (v1.4)
-- Mọi sheet (trừ FORM ẩn) đã **khóa, không mật khẩu**. Nút macro tự mở khóa khi chạy rồi khóa lại. Ô vàng (ngày Miền Tây B2, hệ số rổ ở KIỂM TRA) để mở sẵn.
-- Muốn sửa công thức/dữ liệu: thẻ Review > Unprotect Sheet (không cần mật khẩu). Muốn đặt mật khẩu: Review > Protect Sheet (nếu đặt mật khẩu thì nút NẠP/XÓA báo "sheet đang khóa bằng mật khẩu", phải bỏ khóa trước).
+## Khóa sheet và nút (v1.5)
+- Mọi sheet (kể cả FORM ẩn) khóa bằng mật khẩu **tots**. Nút macro tự dùng mật khẩu này để mở khóa, chạy xong khóa lại - **người bấm nút không phải nhập gì**. Ô vàng (ngày Miền Tây B2, hệ số rổ ở KIỂM TRA) để mở sẵn.
+- Muốn sửa tay: thẻ Review > Unprotect Sheet, nhập `tots`. Đổi mật khẩu: sửa hằng MAT_KHAU ở đầu module mdlTienIch (Alt+F11) VÀ đổi mật khẩu các sheet cho khớp (nếu lệch, nút báo "sheet đang khóa bằng mật khẩu khác").
+- Lưu ý: mật khẩu nằm trong macro, ai mở Alt+F11 đọc được (chỉ chống sửa nhầm, không phải bảo mật cao).
 - Nút là hình khối màu (xanh lá = nạp, đỏ = xóa, xanh dương = kiểm tra, cam = in HTML, xám = xem trước in), gán macro dạng `[0]!Tên`. **Chưa thử trên Excel thật.** Nếu bấm không chạy: chuột phải nút > Assign Macro > chọn đúng tên macro.
 
 ## Mã sheet (CodeName) dùng trong macro

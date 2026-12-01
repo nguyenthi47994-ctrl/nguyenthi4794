@@ -6,7 +6,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell, xl_col_to_name
 SRC = '/tmp/claude-0/-home-user-nguyenthi4794/de6ec040-d56e-5393-8eee-8707435d8626/scratchpad/x/cells.pkl'
 OUT = sys.argv[1]
 BIN = sys.argv[2]
-VER = 'v1.4'
+VER = 'v1.5'
 d = pickle.load(open(SRC, 'rb'))
 
 # ------------------------------------------------------------------ dữ liệu gốc
@@ -398,7 +398,7 @@ for r in range(3, 4267):
     ws.write_formula(r - 1, 4, '=IF(C%d="","",IF(LEFT(FAST!P%d,3)="Đùi","ĐÙI","RỌI"))' % (r, f), ff)
 ws.freeze_panes(2, 0)
 ws.hide()
-ws.protect()
+ws.protect('tots')
 
 # ================================================================== KIỂM TRA
 ws = S['KT']
@@ -516,7 +516,7 @@ wb.define_name('HE_SO_KHUC', "='KIỂM TRA'!$D$25")
 wb.define_name('HE_SO_NGUYEN', "='KIỂM TRA'!$D$26")
 # ------------------------------------------------------------------ khóa các sheet (nút macro tự mở khóa khi cần)
 for key in ('KT', 'TINH', 'TP_PHOI', 'MT', 'Q21', 'TP', 'FAST'):
-    S[key].protect('', {'autofilter': True, 'format_columns': True, 'select_locked_cells': True, 'select_unlocked_cells': True})
+    S[key].protect('tots', {'autofilter': True, 'format_columns': True, 'select_locked_cells': True, 'select_unlocked_cells': True})
 json.dump(BTN_MAP, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buttons.json'), 'w', encoding='utf8'), ensure_ascii=False)
 wb.close()
 print('built', OUT, 'TP breaks', len(TP_BREAKS), 'MT breaks', len(breaks))

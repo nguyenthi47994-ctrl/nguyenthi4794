@@ -1,12 +1,14 @@
 Option Explicit
 '=====================================================================
-' mdlTienIch - ham dung chung (v1.4)
+' mdlTienIch - ham dung chung (v1.5)
 ' Quy uoc ma sheet (CodeName): Sheet1 = Thanh Pho, Sheet2 = PHOI HEO THANH PHO,
 ' Sheet3 = Mien Tay, Sheet4 = Quan 21, Sheet5 = FORM, Sheet6 = FAST,
 ' Sheet7 = PHOI HEO TINH, Sheet8 = KIEM TRA
 ' Chu tieng Viet trong ma duoc viet dang \uXXXX qua ham VN() de khong bi loi font.
 '=====================================================================
-Public Const PHIEN_BAN As String = "v1.4"
+Public Const PHIEN_BAN As String = "v1.5"
+' Mat khau khoa sheet. Nut macro tu dung mat khau nay (khong hoi). Doi mat khau: sua dong duoi VA bo khoa/khoa lai cac sheet bang mat khau moi.
+Public Const MAT_KHAU As String = "tots"
 
 
 ' HopThoai cua VBA chi hien duoc chu trong bang ma ANSI cua Windows (mat dau tieng Viet).
@@ -60,12 +62,12 @@ Mac:
 End Function
 
 Public Function MoKhoaSheet(ByVal ws As Worksheet) As Boolean
-    ' Bo khoa bao ve (khong mat khau) de macro ghi du lieu. Tra ve True neu san sang ghi.
+    ' Bo khoa bao ve bang mat khau da luu san (khong hien hop hoi mat khau). Tra ve True neu san sang ghi.
     On Error Resume Next
-    If ws.ProtectContents Then ws.Unprotect
+    If ws.ProtectContents Then ws.Unprotect Password:=MAT_KHAU
     On Error GoTo 0
     If ws.ProtectContents Then
-        HopThoai VN("Sheet ") & ws.Name & VN(" đang khóa bằng mật khẩu. Hãy bỏ khóa (thẻ Review > Unprotect Sheet) rồi bấm lại nút."), vbExclamation, VN("Sheet bị khóa")
+        HopThoai VN("Sheet ") & ws.Name & VN(" đang khóa bằng mật khẩu khác với mật khẩu lưu trong macro. Hãy bỏ khóa thủ công (thẻ Review > Unprotect Sheet) rồi bấm lại nút."), vbExclamation, VN("Sheet bị khóa")
         MoKhoaSheet = False
     Else
         MoKhoaSheet = True
@@ -73,9 +75,9 @@ Public Function MoKhoaSheet(ByVal ws As Worksheet) As Boolean
 End Function
 
 Public Sub KhoaSheet(ByVal ws As Worksheet)
-    ' Khoa lai sheet (khong mat khau) sau khi macro chay xong.
+    ' Khoa lai sheet bang mat khau da luu san sau khi macro chay xong.
     On Error Resume Next
-    ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True, AllowFiltering:=True, AllowFormattingColumns:=True
+    ws.Protect Password:=MAT_KHAU, DrawingObjects:=True, Contents:=True, Scenarios:=True, AllowFiltering:=True, AllowFormattingColumns:=True
 End Sub
 
 Public Sub LuuTrangThai()
