@@ -24,6 +24,13 @@ Private mDapAn As Long
 Private mDapAnChu As String
 Private mNhatKy As String
 
+' Hop thoai Unicode cua Windows (MsgBox cua VBA chi hien duoc chu theo bang ma Tay Au)
+#If VBA7 Then
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+#Else
+Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
+#End If
+
 ' ---------- tien ich ----------
 Private Function VN(ByVal s As String) As String
     Dim p As Long, r As String
@@ -42,7 +49,7 @@ Private Function Hop(ByVal noiDung As String, Optional ByVal kieu As Long = 0, O
         mNhatKy = mNhatKy & "[" & tieuDe & "] " & noiDung & vbLf & "-----" & vbLf
         Hop = mDapAn
     Else
-        Hop = MsgBox(noiDung, kieu, tieuDe)
+        Hop = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(tieuDe), kieu)
     End If
 End Function
 
@@ -51,7 +58,13 @@ Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, Optional B
         mNhatKy = mNhatKy & "[" & tieuDe & "] " & noiDung & vbLf & "-----" & vbLf
         Hoi = mDapAnChu
     Else
-        Hoi = InputBox(noiDung, tieuDe, macDinh)
+        Dim v As Variant
+        v = Application.InputBox(noiDung, tieuDe, macDinh, Type:=2)
+        If VarType(v) = vbBoolean Then
+            Hoi = ""
+        Else
+            Hoi = CStr(v)
+        End If
     End If
 End Function
 
@@ -125,9 +138,8 @@ Private Function MoKhoa(ws As Worksheet) As Boolean
         mMatKhau = "": mCoMatKhau = True: MoKhoa = True: Exit Function
     End If
     For i = 1 To 3
-        s = Hoi("Sheet đang khóa. Gõ MẬT KHẨU rồi bấm OK." & vbCrLf & vbCrLf & _
-                     "(Chỉ hỏi 1 lần mỗi khi mở file. Bấm Cancel để thoát.)", _
-                     "NHẬP MẬT KHẨU SHEET")
+        s = Hoi("Gõ MẬT KHẨU sheet rồi bấm OK." & vbCrLf & "(Chỉ hỏi 1 lần mỗi khi mở file)", _
+                "NHẬP MẬT KHẨU SHEET")
         If Len(s) = 0 Then Exit Function
         On Error Resume Next
         ws.Unprotect s
@@ -216,12 +228,11 @@ Public Sub NutLoc()
     Dim daMo As Boolean, coKhoa As Boolean, n As Long, c As Long
     On Error GoTo Loi
     Set ws = LaySheet()
-    t = "CHỌN CÁCH LỌC  -  gõ 1 con số rồi bấm OK" & vbCrLf & vbCrLf
-    t = t & "     1   =   CHƯA HOÀN THÀNH  (việc còn phải xử lý)" & vbCrLf
+    t = "Gõ 1 con số rồi bấm OK:" & vbCrLf
+    t = t & "1 = CHƯA HOÀN THÀNH" & vbCrLf
     For c = COT_DAU_TT To COT_HOAN_THANH
-        t = t & "     " & (c - COT_DAU_TT + 2) & "   =   " & TenCot(ws, c) & vbCrLf
+        t = t & (c - COT_DAU_TT + 2) & " = " & TenCot(ws, c) & vbCrLf
     Next c
-    t = t & vbCrLf & "Lọc xong, bấm nút BỎ LỌC để xem lại tất cả."
     s = Hoi(t, "LỌC DỮ LIỆU", "1")
     If Len(Trim$(s)) = 0 Then Exit Sub
     If Not IsNumeric(s) Then

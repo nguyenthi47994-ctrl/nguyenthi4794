@@ -28,5 +28,6 @@
 
 ## Việc đang chờ / rủi ro
 - **Chưa chạy thử trong Excel thật** (chỉ LibreOffice). Phần mới chưa từng thử thật: nút là *hình vẽ gán macro* (`[0]!NutLoc`...). Nếu bấm nút không chạy: chuột phải nút → Assign Macro → chọn đúng tên.
-- Hộp thoại là hộp của Windows (MsgBox/InputBox), cỡ chữ cố định; không dựng được UserForm bằng code nếu Excel chưa bật "Trust access to VBA project".
+- Hộp thoại: thông báo dùng `MessageBoxW` (Unicode) vì `MsgBox` của VBA hiện sai chữ Việt (dấu ?) trên Windows bảng mã Tây Âu; hộp nhập dùng `Application.InputBox` (Unicode, lời nhắc ≤ 255 ký tự). Cỡ chữ do Windows quyết định; không dựng được UserForm bằng code nếu Excel chưa bật "Trust access to VBA project".
+- Bài học: LibreOffice dễ tính hơn Excel (không bắt lỗi khai báo sau Sub, không lỗi chữ Việt trong MsgBox) → sau mỗi bản nhờ Thi mở VBE → Debug → Compile VBAProject.
 - Thi cần báo kết quả thử thật để chỉnh tiếp (v1.4).
