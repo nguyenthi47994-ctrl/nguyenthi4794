@@ -1,0 +1,346 @@
+Attribute VB_Name = "Module1"
+Option Explicit
+' ============================================================
+' THEO DOI BIEN BAN - macro v1.3
+' Ghi chu: chu Viet trong dau "..." duoc build.py doi sang VN("\uXXXX")
+' de khong bi loi font khi nhung vao file. Comment viet khong dau.
+' 3 nut tren sheet: NutLoc, NutBoLocSapXep, NutXoaHoanThanh
+' ============================================================
+
+Private Const HANG_TIEU_DE As Long = 7
+Private Const HANG_DAU As Long = 8
+Private Const HANG_CUOI As Long = 1007
+Private Const COT_NGAY As Long = 2        ' B
+Private Const COT_DAU_TT As Long = 5      ' E  (Dua ky)
+Private Const COT_HOAN_THANH As Long = 9  ' I
+Private Const COT_CUOI As Long = 10       ' J
+
+Private mMatKhau As String
+Private mCoMatKhau As Boolean
+
+' ---------- tien ich ----------
+Private Function VN(ByVal s As String) As String
+    Dim p As Long, r As String
+    p = InStr(s, "\u")
+    Do While p > 0
+        r = r & Left$(s, p - 1) & ChrW(CLng("&H" & Mid$(s, p + 2, 4)))
+        s = Mid$(s, p + 6)
+        p = InStr(s, "\u")
+    Loop
+    VN = r & s
+End Function
+
+' ---------- hop thoai (boc de co the tu dong tra loi khi kiem tra) ----------
+Private mTuTraLoi As Boolean
+Private mDapAn As Long
+Private mDapAnChu As String
+Private mNhatKy As String
+
+Private Function Hop(ByVal noiDung As String, Optional ByVal kieu As Long = 0, Optional ByVal tieuDe As String = "") As Long
+    If mTuTraLoi Then
+        mNhatKy = mNhatKy & "[" & tieuDe & "] " & noiDung & vbLf & "-----" & vbLf
+        Hop = mDapAn
+    Else
+        Hop = MsgBox(noiDung, kieu, tieuDe)
+    End If
+End Function
+
+Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, Optional ByVal macDinh As String = "") As String
+    If mTuTraLoi Then
+        mNhatKy = mNhatKy & "[" & tieuDe & "] " & noiDung & vbLf & "-----" & vbLf
+        Hoi = mDapAnChu
+    Else
+        Hoi = InputBox(noiDung, tieuDe, macDinh)
+    End If
+End Function
+
+Private Function TenSheet() As String
+    TenSheet = "Theo dõi biên bản"
+End Function
+
+Private Function LaySheet() As Worksheet
+    Set LaySheet = ThisWorkbook.Worksheets(TenSheet())
+End Function
+
+Private Function TenCot(ws As Worksheet, ByVal c As Long) As String
+    TenCot = Trim$(Replace(Replace(CStr(ws.Cells(HANG_TIEU_DE, c).Value), vbLf, " "), vbCr, " "))
+End Function
+
+Private Function CoSo(ByVal v As Variant) As Boolean
+    CoSo = False
+    If IsError(v) Then Exit Function
+    If IsEmpty(v) Then Exit Function
+    If Not IsNumeric(v) Then Exit Function
+    If Len(CStr(v)) = 0 Then Exit Function
+    CoSo = (CDbl(v) > 0)
+End Function
+
+Private Function CoDuLieu(ws As Worksheet, ByVal r As Long) As Boolean
+    Dim c As Long
+    CoDuLieu = False
+    For c = COT_NGAY To COT_CUOI
+        If Not IsError(ws.Cells(r, c).Value) Then
+            If Len(CStr(ws.Cells(r, c).Value)) > 0 Then CoDuLieu = True: Exit Function
+        End If
+    Next c
+End Function
+
+Private Function DemDong(ws As Worksheet, ByVal chiHien As Boolean) As Long
+    Dim r As Long, n As Long
+    For r = HANG_DAU To HANG_CUOI
+        If CoDuLieu(ws, r) Then
+            If Not (chiHien And ws.Rows(r).Hidden) Then n = n + 1
+        End If
+    Next r
+    DemDong = n
+End Function
+
+Private Sub GhiLog(ByVal noiDung As String)
+    Dim f As Integer
+    On Error Resume Next
+    If Len(ThisWorkbook.Path) = 0 Then Exit Sub
+    f = FreeFile
+    Open ThisWorkbook.Path & Application.PathSeparator & "log.txt" For Append As #f
+    Print #f, Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  " & noiDung
+    Close #f
+End Sub
+
+' ---------- khoa sheet ----------
+Private Function MoKhoa(ws As Worksheet) As Boolean
+    Dim i As Long, s As String
+    MoKhoa = False
+    If Not ws.ProtectContents Then MoKhoa = True: Exit Function
+    If mCoMatKhau Then
+        On Error Resume Next
+        ws.Unprotect mMatKhau
+        On Error GoTo 0
+        If Not ws.ProtectContents Then MoKhoa = True: Exit Function
+        mCoMatKhau = False
+    End If
+    On Error Resume Next
+    ws.Unprotect ""
+    On Error GoTo 0
+    If Not ws.ProtectContents Then
+        mMatKhau = "": mCoMatKhau = True: MoKhoa = True: Exit Function
+    End If
+    For i = 1 To 3
+        s = Hoi("Sheet đang khóa. Gõ MẬT KHẨU rồi bấm OK." & vbCrLf & vbCrLf & _
+                     "(Chỉ hỏi 1 lần mỗi khi mở file. Bấm Cancel để thoát.)", _
+                     "NHẬP MẬT KHẨU SHEET")
+        If Len(s) = 0 Then Exit Function
+        On Error Resume Next
+        ws.Unprotect s
+        On Error GoTo 0
+        If Not ws.ProtectContents Then
+            mMatKhau = s: mCoMatKhau = True: MoKhoa = True: Exit Function
+        End If
+        Hop "MẬT KHẨU CHƯA ĐÚNG (lần " & i & "/3)." & vbCrLf & "Gõ lại cho đúng.", _
+               vbExclamation, "SAI MẬT KHẨU"
+    Next i
+End Function
+
+Private Sub KhoaLai(ws As Worksheet)
+    On Error Resume Next
+    ws.Protect Password:=mMatKhau, DrawingObjects:=True, Contents:=True, Scenarios:=False, _
+               AllowFormattingColumns:=True, AllowFormattingRows:=True, _
+               AllowSorting:=True, AllowFiltering:=True
+End Sub
+
+' ---------- phan viec chinh (sheet phai dang MO KHOA) ----------
+Public Sub BoLocCore(ws As Worksheet)
+    ' ShowAllData bao loi neu khong co bo loc nao dang bat -> bo qua loi do
+    On Error Resume Next
+    ws.ShowAllData
+    On Error GoTo 0
+    ' chac an: hien lai moi dong du lieu
+    ws.Rows(HANG_DAU & ":" & HANG_CUOI).Hidden = False
+End Sub
+
+Public Sub SapXepCore(ws As Worksheet)
+    ws.Range(ws.Cells(HANG_DAU, COT_NGAY), ws.Cells(HANG_CUOI, COT_CUOI)).Sort _
+        Key1:=ws.Cells(HANG_DAU, COT_NGAY), Order1:=xlAscending, Header:=xlNo
+End Sub
+
+' kieu 1 = chua hoan thanh ; kieu 2..6 = cot tinh trang (Dua ky ... Hoan Thanh) co so
+Public Sub LocCore(ws As Worksheet, ByVal kieu As Long)
+    Dim rg As Range
+    Set rg = ws.Range(ws.Cells(HANG_TIEU_DE, 1), ws.Cells(HANG_CUOI, COT_CUOI))
+    BoLocCore ws
+    If kieu = 1 Then
+        rg.AutoFilter Field:=COT_HOAN_THANH, Criteria1:="=", Operator:=xlOr, Criteria2:="=0"
+    Else
+        rg.AutoFilter Field:=COT_DAU_TT + kieu - 2, Criteria1:=">0"
+    End If
+End Sub
+
+' xoa du lieu cac dong Hoan Thanh (cot B:J). Tra ve so dong da xoa.
+Public Function XoaHoanThanhCore(ws As Worksheet) As Long
+    Dim r As Long, n As Long
+    For r = HANG_DAU To HANG_CUOI
+        If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then
+            ws.Range(ws.Cells(r, COT_NGAY), ws.Cells(r, COT_CUOI)).ClearContents
+            n = n + 1
+        End If
+    Next r
+    XoaHoanThanhCore = n
+End Function
+
+' ---------- sao luu truoc khi xoa ----------
+Private Function TaoBanSao(ByRef tenFile As String) As Boolean
+    Dim thuMuc As String, ten As String, goc As String, sep As String
+    TaoBanSao = False
+    On Error GoTo Loi
+    If Len(ThisWorkbook.Path) = 0 Then Exit Function
+    sep = Application.PathSeparator
+    thuMuc = ThisWorkbook.Path & sep & "Sao_luu"
+    If Len(Dir$(thuMuc, vbDirectory)) = 0 Then MkDir thuMuc
+    goc = ThisWorkbook.Name
+    If InStrRev(goc, ".") > 0 Then goc = Left$(goc, InStrRev(goc, ".") - 1)
+    ten = goc & "_saoluu_" & Format$(Now, "yyyymmdd_hhnnss") & ".xlsm"
+    ThisWorkbook.SaveCopyAs thuMuc & sep & ten
+    If Len(Dir$(thuMuc & sep & ten)) = 0 Then Exit Function
+    tenFile = "Sao_luu" & sep & ten
+    TaoBanSao = True
+    Exit Function
+Loi:
+    GhiLog "TaoBanSao loi " & Err.Number & ": " & Err.Description
+    TaoBanSao = False
+End Function
+
+' ============================================================
+' 3 NUT TREN SHEET
+' ============================================================
+Public Sub NutLoc()
+    Dim ws As Worksheet, s As String, k As Long, t As String, ten As String
+    Dim daMo As Boolean, coKhoa As Boolean, n As Long, c As Long
+    On Error GoTo Loi
+    Set ws = LaySheet()
+    t = "CHỌN CÁCH LỌC  -  gõ 1 con số rồi bấm OK" & vbCrLf & vbCrLf
+    t = t & "     1   =   CHƯA HOÀN THÀNH  (việc còn phải xử lý)" & vbCrLf
+    For c = COT_DAU_TT To COT_HOAN_THANH
+        t = t & "     " & (c - COT_DAU_TT + 2) & "   =   " & TenCot(ws, c) & vbCrLf
+    Next c
+    t = t & vbCrLf & "Lọc xong, bấm nút BỎ LỌC để xem lại tất cả."
+    s = Hoi(t, "LỌC DỮ LIỆU", "1")
+    If Len(Trim$(s)) = 0 Then Exit Sub
+    If Not IsNumeric(s) Then
+        Hop "Chỉ được gõ số từ 1 đến 6.", vbExclamation, "GÕ SAI"
+        Exit Sub
+    End If
+    k = CLng(s)
+    If k < 1 Or k > 6 Then
+        Hop "Chỉ được gõ số từ 1 đến 6.", vbExclamation, "GÕ SAI"
+        Exit Sub
+    End If
+    coKhoa = ws.ProtectContents
+    If Not MoKhoa(ws) Then Exit Sub
+    daMo = True
+    Application.ScreenUpdating = False
+    LocCore ws, k
+    n = DemDong(ws, True)
+    If k = 1 Then
+        ten = "CHƯA HOÀN THÀNH"
+    Else
+        ten = TenCot(ws, COT_DAU_TT + k - 2)
+    End If
+    Application.ScreenUpdating = True
+    Hop "ĐÃ LỌC:  " & ten & vbCrLf & vbCrLf & "Đang hiện " & n & " dòng." & vbCrLf & vbCrLf & _
+           "Muốn xem lại tất cả: bấm nút BỎ LỌC & SẮP XẾP.", vbInformation, "LỌC XONG"
+Xong:
+    Application.ScreenUpdating = True
+    If daMo And coKhoa Then KhoaLai ws
+    Exit Sub
+Loi:
+    GhiLog "NutLoc loi " & Err.Number & ": " & Err.Description
+    Hop "CÓ LỖI khi lọc." & vbCrLf & Err.Description & vbCrLf & vbCrLf & "Đã ghi vào file log.txt", _
+           vbCritical, "LỖI"
+    Resume Xong
+End Sub
+
+Public Sub NutBoLocSapXep()
+    Dim ws As Worksheet, daMo As Boolean, coKhoa As Boolean, t As String
+    On Error GoTo Loi
+    Set ws = LaySheet()
+    t = "SẮP LÀM 2 VIỆC:" & vbCrLf & vbCrLf
+    t = t & "     1)  Bỏ hết lựa chọn lọc ở các cột (hiện lại tất cả các dòng)" & vbCrLf
+    t = t & "     2)  Xếp lại thứ tự theo NGÀY, từ cũ đến mới" & vbCrLf & vbCrLf
+    t = t & "SỐ LIỆU KHÔNG BỊ XÓA." & vbCrLf & vbCrLf
+    t = t & "Bấm  Yes  =  LÀM NGAY" & vbCrLf & "Bấm  No   =  HỦY, không đổi gì"
+    If Hop(t, vbYesNo + vbQuestion + vbDefaultButton2, "XÁC NHẬN - BỎ LỌC & SẮP XẾP") <> vbYes Then Exit Sub
+    coKhoa = ws.ProtectContents
+    If Not MoKhoa(ws) Then Exit Sub
+    daMo = True
+    Application.ScreenUpdating = False
+    BoLocCore ws
+    SapXepCore ws
+    Application.ScreenUpdating = True
+    Hop "XONG." & vbCrLf & vbCrLf & "Đã bỏ lọc và xếp lại theo ngày." & vbCrLf & _
+           "Đang có " & DemDong(ws, False) & " dòng.", vbInformation, "HOÀN TẤT"
+Xong:
+    Application.ScreenUpdating = True
+    If daMo And coKhoa Then KhoaLai ws
+    Exit Sub
+Loi:
+    GhiLog "NutBoLocSapXep loi " & Err.Number & ": " & Err.Description
+    Hop "CÓ LỖI khi sắp xếp." & vbCrLf & Err.Description & vbCrLf & vbCrLf & "Đã ghi vào file log.txt", _
+           vbCritical, "LỖI"
+    Resume Xong
+End Sub
+
+Public Sub NutXoaHoanThanh()
+    Dim ws As Worksheet, daMo As Boolean, coKhoa As Boolean, t As String
+    Dim r As Long, n As Long, dem As Long, tenBanSao As String, daXoa As Long
+    Dim dong As String
+    On Error GoTo Loi
+    Set ws = LaySheet()
+    ' dem va liet ke cac dong Hoan Thanh (khong doi gi o buoc nay)
+    For r = HANG_DAU To HANG_CUOI
+        If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then
+            n = n + 1
+            If n <= 8 Then
+                dong = n & ")  "
+                If IsDate(ws.Cells(r, COT_NGAY).Value) Then dong = dong & Format$(ws.Cells(r, COT_NGAY).Value, "dd/mm") & "  |  "
+                dong = dong & ws.Cells(r, COT_NGAY + 1).Value & "  |  " & ws.Cells(r, COT_NGAY + 2).Value
+                t = t & "     " & Left$(dong, 55) & vbCrLf
+            End If
+        End If
+    Next r
+    If n = 0 Then
+        Hop "KHÔNG CÓ DÒNG NÀO HOÀN THÀNH." & vbCrLf & vbCrLf & _
+               "(Cột " & TenCot(ws, COT_HOAN_THANH) & " chưa có số nào.)", vbInformation, "KHÔNG CÓ GÌ ĐỂ XÓA"
+        Exit Sub
+    End If
+    If n > 8 Then t = t & "     ... và " & (n - 8) & " dòng nữa" & vbCrLf
+    t = "SẼ XÓA " & n & " DÒNG ĐÃ HOÀN THÀNH:" & vbCrLf & vbCrLf & t & vbCrLf
+    t = t & "Dữ liệu các dòng này sẽ MẤT khỏi bảng." & vbCrLf
+    t = t & "Các dòng còn lại dồn lên cho liền nhau." & vbCrLf
+    t = t & "Trước khi xóa, máy tự lưu 1 bản sao lưu file." & vbCrLf & vbCrLf
+    t = t & "Bấm  Yes  =  XÓA" & vbCrLf & "Bấm  No   =  HỦY, không xóa gì"
+    If Hop(t, vbYesNo + vbExclamation + vbDefaultButton2, "XÁC NHẬN XÓA DÒNG HOÀN THÀNH") <> vbYes Then Exit Sub
+    If Not TaoBanSao(tenBanSao) Then
+        Hop "KHÔNG LƯU ĐƯỢC BẢN SAO LƯU." & vbCrLf & vbCrLf & "ĐÃ HỦY - CHƯA XÓA GÌ." & vbCrLf & _
+               "(File phải được lưu ở 1 thư mục trước.)", vbCritical, "KHÔNG XÓA"
+        Exit Sub
+    End If
+    coKhoa = ws.ProtectContents
+    If Not MoKhoa(ws) Then Exit Sub
+    daMo = True
+    Application.ScreenUpdating = False
+    BoLocCore ws
+    daXoa = XoaHoanThanhCore(ws)
+    SapXepCore ws
+    Application.ScreenUpdating = True
+    Hop "ĐÃ XÓA " & daXoa & " DÒNG HOÀN THÀNH." & vbCrLf & vbCrLf & _
+           "Còn lại " & DemDong(ws, False) & " dòng đang xử lý." & vbCrLf & vbCrLf & _
+           "Bản sao lưu:" & vbCrLf & tenBanSao, vbInformation, "XÓA XONG"
+Xong:
+    Application.ScreenUpdating = True
+    If daMo And coKhoa Then KhoaLai ws
+    Exit Sub
+Loi:
+    GhiLog "NutXoaHoanThanh loi " & Err.Number & ": " & Err.Description
+    Hop "CÓ LỖI khi xóa." & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
+           "Đã ghi vào file log.txt." & vbCrLf & "Kiểm tra lại bảng, có bản sao lưu trong thư mục Sao_luu.", _
+           vbCritical, "LỖI"
+    Resume Xong
+End Sub

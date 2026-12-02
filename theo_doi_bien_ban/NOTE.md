@@ -1,0 +1,32 @@
+# NOTE – App "Theo dõi biên bản" (Tổ Tươi Sống – Kho Vận)
+
+**Người dùng:** Thi (tổ phó, thủ kho hàng tươi sống). Không phải lập trình viên, cần chính xác cao.
+
+## Phiên bản hiện tại: v1.3 (02/12/2026)
+- File giao: `Theo_doi_Bien_ban_v1.3.xlsm` (bản gốc v1.2 để ở `_backup/Theo_doi_Bien_ban_v1.2_goc.xlsx`).
+- Sheet "Theo dõi biên bản" (khóa bằng mật khẩu của Thi – KHÔNG ghi mật khẩu vào file/ghi chú), sheet "Danh mục" ẩn.
+
+## Đã làm trong v1.3
+1. Thêm 3 nút (hình chữ nhật bo góc, cùng cỡ, chữ trắng đậm, xếp hàng ngang ở dòng 3 – dòng 3 cao 40,5):
+   - **LỌC DỮ LIỆU** (xanh dương): hộp nhập số 1–6 → 1 = chưa hoàn thành, 2–6 = lọc theo từng cột tình trạng.
+   - **BỎ LỌC & SẮP XẾP** (xanh lục): hỏi Yes/No → bỏ hết lọc, xếp theo Ngày cũ → mới (cùng ngày giữ thứ tự đã gõ). Không xóa số liệu.
+   - **XÓA DÒNG HOÀN THÀNH** (đỏ): liệt kê dòng sẽ xóa, hỏi Yes/No (mặc định No) → tự lưu bản sao vào thư mục `Sao_luu` cạnh file → xóa B:J các dòng có số ở cột Hoàn Thành → dồn dòng lên liền nhau.
+2. Macro tự mở khóa sheet rồi khóa lại đúng như cũ. Hỏi mật khẩu **1 lần mỗi lần mở file** (không lưu mật khẩu trong file).
+3. Lỗi macro ghi vào `log.txt` cạnh file. Footer in đổi thành `BIEN_BAN v1.3`.
+4. Sheet đặt `objects="1"` để 3 nút không bị kéo/xóa nhầm.
+
+## Lựa chọn Thi đã chốt
+- "Xóa phần lựa chọn" = bỏ lọc (không xóa số). Sắp xếp theo ngày cũ → mới. Nút ở dòng 3.
+- "Xóa hoàn thành" = xóa hẳn dữ liệu dòng (có sao lưu), dòng Hoàn Thành có số là xong dù cột khác còn số, dồn dòng liền nhau.
+- Nút LỌC: Thi chỉ nói "thêm nút lọc" → làm kiểu hộp chọn số (giả định ~60%, chờ Thi xác nhận).
+
+## File trong thư mục
+- `vba/Module1.bas` – mã macro (chữ Việt gõ thật; build tự đổi sang `VN("\uXXXX")`). `vba/kiem_tra.bas` – móc thử, chỉ dùng khi test.
+- `_cong_cu/build.py` – dựng .xlsm (sửa XML + LibreOffice tạo vbaProject.bin rồi ghép). `build.py --test` ra bản thử trong /tmp.
+- `_cong_cu/kiem_tra_lo.py` – 45 kịch bản thử bằng LibreOffice (đạt 45/45). `_cong_cu/vba_convert.py` – đổi chữ Việt.
+- Chạy lại: `cd _cong_cu && python3 build.py` (cần LibreOffice + python3-uno).
+
+## Việc đang chờ / rủi ro
+- **Chưa chạy thử trong Excel thật** (chỉ LibreOffice). Phần mới chưa từng thử thật: nút là *hình vẽ gán macro* (`[0]!NutLoc`...). Nếu bấm nút không chạy: chuột phải nút → Assign Macro → chọn đúng tên.
+- Hộp thoại là hộp của Windows (MsgBox/InputBox), cỡ chữ cố định; không dựng được UserForm bằng code nếu Excel chưa bật "Trust access to VBA project".
+- Thi cần báo kết quả thử thật để chỉnh tiếp (v1.4).
