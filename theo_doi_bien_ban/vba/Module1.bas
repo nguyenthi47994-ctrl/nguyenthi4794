@@ -332,34 +332,34 @@ End Function
 
 ' dat vi tri, chu, mau luc hien form (chay luc nao cung duoc, khong can quyen dac biet)
 Private Sub DatGiaoDienLoc(f As Object, ws As Worksheet)
-    Dim i As Long, dw As Single, dh As Single, ten As String
+    Dim i As Long, dw As Single, dh As Single
     On Error Resume Next
     dw = f.Width - f.InsideWidth
     dh = f.Height - f.InsideHeight
     f.Caption = "LỌC DỮ LIỆU"
     f.BackColor = RGB(255, 255, 255)
-    f.Width = 380 + dw
-    f.Height = 376 + dh
+    f.Width = 520 + dw
+    f.Height = 296 + dh
     f.StartUpPosition = 1
     With f.Controls("lblNen")
-        .Left = 0: .Top = 0: .Width = 380: .Height = 58
+        .Left = 0: .Top = 0: .Width = 520: .Height = 38
         .BackStyle = 1: .BackColor = RGB(31, 56, 100): .Caption = ""
     End With
     With f.Controls("lblTieuDe")
-        .Left = 0: .Top = 12: .Width = 380: .Height = 34
+        .Left = 0: .Top = 7: .Width = 520: .Height = 26
         .BackStyle = 0: .ForeColor = RGB(255, 255, 255): .TextAlign = 2
-        .Font.Name = "Times New Roman": .Font.Size = 22: .Font.Bold = True
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "LỌC DỮ LIỆU"
     End With
     With f.Controls("lblHuongDan")
-        .Left = 20: .Top = 68: .Width = 340: .Height = 24
+        .Left = 16: .Top = 48: .Width = 330: .Height = 22
         .BackStyle = 0: .ForeColor = RGB(89, 89, 89)
         .Font.Name = "Times New Roman": .Font.Size = 14: .Font.Italic = True
         .Caption = "Chọn 1 cách lọc, rồi bấm nút LỌC"
     End With
     For i = 1 To 6
         With f.Controls("opt" & i)
-            .Left = 28: .Top = 98 + (i - 1) * 34: .Width = 330: .Height = 28
+            .Left = 20: .Top = 78 + (i - 1) * 34: .Width = 330: .Height = 28
             .BackStyle = 0: .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
             .Font.Name = "Times New Roman": .Font.Size = 15
             If i = 6 Then
@@ -373,13 +373,13 @@ Private Sub DatGiaoDienLoc(f As Object, ws As Worksheet)
         End With
     Next i
     With f.Controls("cmdLoc")
-        .Left = 20: .Top = 314: .Width = 165: .Height = 44
+        .Left = 364: .Top = 78: .Width = 140: .Height = 56
         .BackColor = RGB(31, 111, 178): .ForeColor = RGB(255, 255, 255)
         .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "LỌC": .Default = True
     End With
     With f.Controls("cmdHuy")
-        .Left = 195: .Top = 314: .Width = 165: .Height = 44
+        .Left = 364: .Top = 146: .Width = 140: .Height = 56
         .BackColor = RGB(108, 117, 125): .ForeColor = RGB(255, 255, 255)
         .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "HỦY": .Cancel = True
@@ -419,44 +419,44 @@ Private Sub DatGiaoDienXoa(f As Object, ws As Worksheet, ByVal dsHang As Collect
     dh = f.Height - f.InsideHeight
     f.Caption = "XÁC NHẬN XÓA DÒNG HOÀN THÀNH"
     f.BackColor = RGB(255, 255, 255)
-    f.Width = 560 + dw
-    f.Height = 412 + dh
+    f.Width = 818 + dw
+    f.Height = 430 + dh
     f.StartUpPosition = 1
     With f.Controls("lblNen")
-        .Left = 0: .Top = 0: .Width = 560: .Height = 52
+        .Left = 0: .Top = 0: .Width = 818: .Height = 38
         .BackStyle = 1: .BackColor = RGB(192, 57, 43): .Caption = ""
     End With
     With f.Controls("lblTieuDe")
-        .Left = 0: .Top = 10: .Width = 560: .Height = 34
+        .Left = 0: .Top = 7: .Width = 818: .Height = 26
         .BackStyle = 0: .ForeColor = RGB(255, 255, 255): .TextAlign = 2
-        .Font.Name = "Times New Roman": .Font.Size = 22: .Font.Bold = True
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "XÓA DÒNG HOÀN THÀNH"
     End With
     With f.Controls("lblCanhBao")
-        .Left = 20: .Top = 60: .Width = 520: .Height = 24
+        .Left = 16: .Top = 46: .Width = 636: .Height = 22
         .BackStyle = 0: .ForeColor = RGB(192, 57, 43): .TextAlign = 1
-        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Font.Name = "Times New Roman": .Font.Size = 15: .Font.Bold = True
         .Caption = "SẼ XÓA " & dsHang.Count & " DÒNG ĐÃ HOÀN THÀNH:"
     End With
-    rong = Array(40, 85, 150, 150, 80)
+    rong = Array(45, 95, 190, 190, 80)
     tieuDeCot = Array(TenCot(ws, 1), TenCot(ws, COT_NGAY), TenCot(ws, COT_NGAY + 1), TenCot(ws, COT_NGAY + 2), TenCot(ws, COT_HOAN_THANH))
-    x = 20
+    x = 16
     For i = 1 To 5
         With f.Controls("lblC" & i)
-            .Left = x: .Top = 88: .Width = rong(i - 1): .Height = 22
+            .Left = x: .Top = 74: .Width = rong(i - 1): .Height = 24
             .BackStyle = 1: .BackColor = RGB(31, 56, 100): .ForeColor = RGB(255, 255, 255)
             .TextAlign = 2
-            .Font.Name = "Times New Roman": .Font.Size = 13: .Font.Bold = True
+            .Font.Name = "Times New Roman": .Font.Size = 14: .Font.Bold = True
             .Caption = tieuDeCot(i - 1)
         End With
         x = x + rong(i - 1)
     Next i
     With f.Controls("lstDong")
-        .Left = 20: .Top = 110: .Width = 520: .Height = 150
-        .Font.Name = "Times New Roman": .Font.Size = 14
+        .Left = 16: .Top = 98: .Width = 636: .Height = 220
+        .Font.Name = "Times New Roman": .Font.Size = 15
         .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
         .ColumnCount = 5
-        .ColumnWidths = "40;85;150;150;80"
+        .ColumnWidths = "45;95;190;190;80"
         .Clear
         For k = 1 To dsHang.Count
             r = dsHang(k)
@@ -472,7 +472,7 @@ Private Sub DatGiaoDienXoa(f As Object, ws As Worksheet, ByVal dsHang As Collect
         Next k
     End With
     With f.Controls("lblLuuY")
-        .Left = 20: .Top = 268: .Width = 520: .Height = 60
+        .Left = 16: .Top = 326: .Width = 636: .Height = 58
         .BackStyle = 1: .BackColor = RGB(255, 243, 205): .ForeColor = RGB(102, 77, 3)
         .TextAlign = 1: .BorderStyle = 1: .BorderColor = RGB(255, 193, 7)
         .Font.Name = "Times New Roman": .Font.Size = 13
@@ -481,20 +481,20 @@ Private Sub DatGiaoDienXoa(f As Object, ws As Worksheet, ByVal dsHang As Collect
                    "•  Trước khi xóa, máy tự lưu 1 bản sao lưu file."
     End With
     With f.Controls("chkOK")
-        .Left = 20: .Top = 336: .Width = 520: .Height = 24
+        .Left = 16: .Top = 392: .Width = 636: .Height = 26
         .BackStyle = 0: .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
         .Font.Name = "Times New Roman": .Font.Size = 15: .Font.Bold = True
         .Caption = "Tôi đã xem danh sách và đồng ý xóa"
         .Value = False
     End With
     With f.Controls("cmdXoa")
-        .Left = 20: .Top = 366: .Width = 250: .Height = 40
+        .Left = 668: .Top = 98: .Width = 134: .Height = 60
         .BackColor = RGB(192, 57, 43): .ForeColor = RGB(255, 255, 255)
         .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "XÓA": .Enabled = False
     End With
     With f.Controls("cmdHuy")
-        .Left = 290: .Top = 366: .Width = 250: .Height = 40
+        .Left = 668: .Top = 168: .Width = 134: .Height = 60
         .BackColor = RGB(108, 117, 125): .ForeColor = RGB(255, 255, 255)
         .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
         .Caption = "HỦY": .Default = True: .Cancel = True
