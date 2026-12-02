@@ -75,6 +75,15 @@ def sua_goi(src_dir):
     assert dem == 1, dem
     s = re.sub(r'<sheetProtection [^>]*/>',
                '<sheetProtection objects="1" sheet="1" formatColumns="0" formatRows="0" sort="0" autoFilter="0"/>', s)
+    # STT tu danh lai: so thu tu = so lon nhat phia tren + 1 (dong trong bi bo qua, xoa dong van lien so)
+    def _stt(m):
+        n = int(m.group(1))
+        if n < 8:
+            return m.group(0)
+        assert 's="3"' in m.group(0), m.group(0)
+        return f'<c r="A{n}" s="3"><f>IF(COUNTA(B{n}:J{n})=0,"",MAX($A$7:A{n-1})+1)</f></c>'
+    s, sl = re.subn(r'<c r="A(\d+)"[^>]*>(?:(?!</c>).)*</c>', _stt, s)
+    assert sl == 1005, sl
     assert "BIEN_BAN v1.2" in s
     s = s.replace("BIEN_BAN v1.2", f"BIEN_BAN {VERSION}")
     assert s.count("</headerFooter></worksheet>") == 1
@@ -91,7 +100,10 @@ def sua_goi(src_dir):
     p = os.path.join(src_dir, "xl/workbook.xml")
     w = doc(p)
     assert "<workbookPr/>" in w
-    open(p, "w", encoding="utf8").write(w.replace("<workbookPr/>", '<workbookPr codeName="ThisWorkbook"/>'))
+    w = w.replace("<workbookPr/>", '<workbookPr codeName="ThisWorkbook"/>')
+    assert '<calcPr calcId="162913"/>' in w
+    w = w.replace('<calcPr calcId="162913"/>', '<calcPr calcId="162913" fullCalcOnLoad="1"/>')
+    open(p, "w", encoding="utf8").write(w)
     for n in (1, 2):
         p = os.path.join(src_dir, f"xl/worksheets/sheet{n}.xml")
         w = doc(p)

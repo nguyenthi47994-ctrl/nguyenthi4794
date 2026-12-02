@@ -16,6 +16,8 @@
 4. Lỗi macro ghi vào `log.txt` cạnh file. Footer in đổi thành `BIEN_BAN v1.3`.
 5. Sheet đặt `objects="1"` để 3 nút không bị kéo/xóa nhầm.
 
+6. **STT tự tính lại** (Thi yêu cầu 02/12/2026): công thức `=IF(COUNTA(B:J)=0,"",MAX($A$7:A(n-1))+1)` ở A8:A1007 → dòng trống ở giữa bị bỏ qua, xóa nguyên dòng (phải Review → Unprotect trước) hay xóa bằng nút đều liền số. Macro lấy hàng cuối bảng từ vùng bộ lọc (`CuoiBang`) nên không hỏng khi số dòng đổi. File đặt `fullCalcOnLoad`.
+
 ## Lựa chọn Thi đã chốt
 - "Xóa phần lựa chọn" = bỏ lọc (không xóa số). Sắp xếp theo ngày cũ → mới. Nút ở dòng 3.
 - "Xóa hoàn thành" = xóa hẳn dữ liệu dòng (có sao lưu), dòng Hoàn Thành có số là xong dù cột khác còn số, dồn dòng liền nhau.

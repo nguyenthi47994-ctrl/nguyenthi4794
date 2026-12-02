@@ -33,3 +33,7 @@ End Function
 Public Function T_KhoaSheet() As Boolean
     T_KhoaSheet = LaySheet().ProtectContents
 End Function
+
+Public Function T_Cuoi() As Long
+    T_Cuoi = CuoiBang(LaySheet())
+End Function

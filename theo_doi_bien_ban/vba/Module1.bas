@@ -9,7 +9,7 @@ Option Explicit
 
 Private Const HANG_TIEU_DE As Long = 7
 Private Const HANG_DAU As Long = 8
-Private Const HANG_CUOI As Long = 1007
+Private Const HANG_CUOI As Long = 1007    ' gia tri du phong, xem CuoiBang
 Private Const COT_NGAY As Long = 2        ' B
 Private Const COT_DAU_TT As Long = 5      ' E  (Dua ky)
 Private Const COT_HOAN_THANH As Long = 9  ' I
@@ -77,6 +77,19 @@ Private Function LaySheet() As Worksheet
     Set LaySheet = ThisWorkbook.Worksheets(TenSheet())
 End Function
 
+' hang cuoi cua bang = hang cuoi cua vung bo loc (A7:J...). Tu dong dung khi Thi xoa/chen dong.
+' Neu khong co bo loc: lay theo UsedRange; cuoi cung moi dung HANG_CUOI.
+Private Function CuoiBang(ws As Worksheet) As Long
+    Dim rg As Range, r As Long
+    On Error Resume Next
+    Set rg = ws.AutoFilter.Range
+    If Not rg Is Nothing Then r = rg.Row + rg.Rows.Count - 1
+    If r < HANG_DAU Then r = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
+    On Error GoTo 0
+    If r < HANG_DAU Then r = HANG_CUOI
+    CuoiBang = r
+End Function
+
 Private Function TenCot(ws As Worksheet, ByVal c As Long) As String
     TenCot = Trim$(Replace(Replace(CStr(ws.Cells(HANG_TIEU_DE, c).Value), vbLf, " "), vbCr, " "))
 End Function
@@ -102,7 +115,7 @@ End Function
 
 Private Function DemDong(ws As Worksheet, ByVal chiHien As Boolean) As Long
     Dim r As Long, n As Long
-    For r = HANG_DAU To HANG_CUOI
+    For r = HANG_DAU To CuoiBang(ws)
         If CoDuLieu(ws, r) Then
             If Not (chiHien And ws.Rows(r).Hidden) Then n = n + 1
         End If
@@ -167,18 +180,18 @@ Public Sub BoLocCore(ws As Worksheet)
     ws.ShowAllData
     On Error GoTo 0
     ' chac an: hien lai moi dong du lieu
-    ws.Rows(HANG_DAU & ":" & HANG_CUOI).Hidden = False
+    ws.Rows(HANG_DAU & ":" & CuoiBang(ws)).Hidden = False
 End Sub
 
 Public Sub SapXepCore(ws As Worksheet)
-    ws.Range(ws.Cells(HANG_DAU, COT_NGAY), ws.Cells(HANG_CUOI, COT_CUOI)).Sort _
+    ws.Range(ws.Cells(HANG_DAU, COT_NGAY), ws.Cells(CuoiBang(ws), COT_CUOI)).Sort _
         Key1:=ws.Cells(HANG_DAU, COT_NGAY), Order1:=xlAscending, Header:=xlNo
 End Sub
 
 ' kieu 1..5 = cot tinh trang co so (1 Dua ky, 2 Chua Fast, 3 KH chua ky, 4 BB chua co chu ky, 5 Hoan Thanh) ; kieu 6 = chua hoan thanh
 Public Sub LocCore(ws As Worksheet, ByVal kieu As Long)
     Dim rg As Range
-    Set rg = ws.Range(ws.Cells(HANG_TIEU_DE, 1), ws.Cells(HANG_CUOI, COT_CUOI))
+    Set rg = ws.Range(ws.Cells(HANG_TIEU_DE, 1), ws.Cells(CuoiBang(ws), COT_CUOI))
     BoLocCore ws
     If kieu = 6 Then
         rg.AutoFilter Field:=COT_HOAN_THANH, Criteria1:="=", Operator:=xlOr, Criteria2:="=0"
@@ -190,7 +203,7 @@ End Sub
 ' xoa du lieu cac dong Hoan Thanh (cot B:J). Tra ve so dong da xoa.
 Public Function XoaHoanThanhCore(ws As Worksheet) As Long
     Dim r As Long, n As Long
-    For r = HANG_DAU To HANG_CUOI
+    For r = HANG_DAU To CuoiBang(ws)
         If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then
             ws.Range(ws.Cells(r, COT_NGAY), ws.Cells(r, COT_CUOI)).ClearContents
             n = n + 1
@@ -621,7 +634,7 @@ Public Sub NutXoaHoanThanh()
     Set ws = LaySheet()
     Set dsHang = New Collection
     ' liet ke cac dong Hoan Thanh (khong doi gi o buoc nay)
-    For r = HANG_DAU To HANG_CUOI
+    For r = HANG_DAU To CuoiBang(ws)
         If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then dsHang.Add r
     Next r
     n = dsHang.Count

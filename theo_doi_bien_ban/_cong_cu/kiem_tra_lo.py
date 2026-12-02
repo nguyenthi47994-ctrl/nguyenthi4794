@@ -166,6 +166,11 @@ def chay(desk):
             sh.protect(mk)
         T_BAT = lambda dap_an=6, chu="", mkcache=mk or "", co=bool(mk): goi(d, "T_Bat", dap_an, chu, mkcache, co)
 
+        # --- STT
+        s15 = goi(d, "T_Dong", 15).split("|")[0]
+        s16 = goi(d, "T_Dong", 16).split("|")[0]
+        kiem(f"[{ten}] STT bo qua dong trong: dong 15 trong, dong 16 = 8", s15 == "" and s16 == "8", (s15, s16))
+
         # --- Loc
         T_BAT(chu="5"); goi(d, "NutLoc")
         hien = [r for r in range(8, 21) if r not in an_ds(d)]
@@ -238,6 +243,19 @@ def chay(desk):
                 s = z.read("xl/worksheets/sheet2.xml").decode("utf8")
             m = re.search(r"<sheetProtection [^>]*/>", s)
             print("   sheetProtection sau khi khoa lai:", m.group(0)[:300] if m else None)
+
+        # --- STT tinh lai khi xoa nguyen dong (Thi xoa dong bang tay)
+        if mk:
+            sh.unprotect(mk)
+        sh.Rows.removeByIndex(9, 1)      # xoa dong 10
+        if mk:
+            sh.protect(mk)
+        stt = [goi(d, "T_Dong", r).split("|")[0] for r in range(8, 14)]
+        kiem(f"[{ten}] Xoa dong 10: STT tinh lai 1,2,3,4", stt == ["1", "2", "3", "4", "", ""], stt)
+        kiem(f"[{ten}] Sau khi xoa 1 dong, hang cuoi bang = 1006", goi(d, "T_Cuoi") == 1006, goi(d, "T_Cuoi"))
+        T_BAT(dap_an=6); goi(d, "NutBoLocSapXep")
+        stt2 = [goi(d, "T_Dong", r).split("|")[0] for r in range(8, 14)]
+        kiem(f"[{ten}] Bo loc + sap xep sau khi xoa dong van chay, STT lien so", "HOÀN TẤT" in goi(d, "T_NhatKy") and stt2 == ["1", "2", "3", "4", "", ""], stt2)
         d.close(True)
 
 
