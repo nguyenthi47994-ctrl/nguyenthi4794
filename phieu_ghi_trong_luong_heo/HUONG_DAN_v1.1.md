@@ -44,3 +44,9 @@ Dùng 5 file còn lại trong `vba_v1.1/` (modPhieu.bas, frmChonLoai.frm, frmCan
 3. *File > Import File...* > chọn **TuCaiDat.bas** mới (bản v1.1a).
 4. **Alt + F8** > **TuCaiDat** > Run > Yes. Báo xong thì **Ctrl + S**, đóng Excel.
 5. Thử: mở file mẫu, chọn loại hàng. File ra phải sửa được công thức và thêm/xóa sheet.
+
+---
+# SỬA LỖI v1.1b: lỗi "75: Path/File access error ở bước them frmCanhBao"
+Nguyên nhân: cài lại thì xóa cửa sổ cũ rồi tạo lại ngay, Excel chưa kịp xóa. Bản v1.1b dùng lại cửa sổ có sẵn.
+**Làm lại:** Alt+F11 > chuột phải module **TuCaiDat** cũ > Remove > **No** > *File > Import File* > **TuCaiDat.bas** mới > Alt+F8 > TuCaiDat > Run > Yes > Ctrl+S.
+(Nếu file đang dở dang sau lỗi, cứ chạy lại bản mới, nó tự bù phần thiếu. Muốn chắc ăn, mở file sao lưu hoặc file mẫu gốc làm lại từ đầu.)

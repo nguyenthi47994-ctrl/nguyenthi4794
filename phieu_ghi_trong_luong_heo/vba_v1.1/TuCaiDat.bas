@@ -31,19 +31,37 @@ Private Sub ThemCode(ByVal vbc As Object, ByVal code As String)
     End If
 End Sub
 
+Private Function TimThanhPhan(ByVal ten As String) As Object
+    Dim x As Object
+    On Error Resume Next
+    Set x = ThisWorkbook.VBProject.VBComponents(ten)
+    On Error GoTo 0
+    Set TimThanhPhan = x
+End Function
+
 ' dsCtl dang "Label:lblA;CommandButton:btn1;TextBox:txtX"
+' Neu form da co thi dung lai (khong xoa / tao lai de tranh loi 75)
 Private Function TaoForm(ByVal ten As String, ByVal dsCtl As String) As Object
     Dim frm As Object, d As Object, p As Variant, kv As Variant, c As Object
-    Set frm = ThisWorkbook.VBProject.VBComponents.Add(3)
-    frm.Name = ten
-    frm.Properties("Width") = 340
-    frm.Properties("Height") = 300
-    frm.Properties("StartUpPosition") = 1
+    Set frm = TimThanhPhan(ten)
+    If frm Is Nothing Then
+        Set frm = ThisWorkbook.VBProject.VBComponents.Add(3)
+        frm.Name = ten
+        frm.Properties("Width") = 340
+        frm.Properties("Height") = 300
+        frm.Properties("StartUpPosition") = 1
+    End If
     Set d = frm.Designer
     For Each p In Split(dsCtl, ";")
         kv = Split(p, ":")
-        Set c = d.Controls.Add("Forms." & kv(0) & ".1", kv(1), True)
-        c.Left = 10: c.Top = 10: c.Width = 100: c.Height = 20
+        Set c = Nothing
+        On Error Resume Next
+        Set c = d.Controls(kv(1))
+        On Error GoTo 0
+        If c Is Nothing Then
+            Set c = d.Controls.Add("Forms." & kv(0) & ".1", kv(1), True)
+            c.Left = 10: c.Top = 10: c.Width = 100: c.Height = 20
+        End If
     Next p
     Set TaoForm = frm
 End Function
@@ -57,20 +75,23 @@ Public Sub TuCaiDat()
     i = vbp.VBComponents.Count
     On Error GoTo Loi
 
-    kq = Hop("S" & ChrW(7869) & " c" & ChrW(224) & "i macro v1.1 v" & ChrW(224) & "o file n" & ChrW(224) & "y:" & vbCrLf & "- X" & ChrW(243) & "a Module1-4 c" & ChrW(361) & ", th" & ChrW(234) & "m modPhieu, 2 c" & ChrW(7917) & "a s" & ChrW(7893) & " ch" & ChrW(7885) & "n lo" & ChrW(7841) & "i h" & ChrW(224) & "ng / c" & ChrW(7843) & "nh b" & ChrW(225) & "o" & vbCrLf & "- Thay code ThisWorkbook v" & ChrW(224) & " Sheet1" & vbCrLf & vbCrLf & "B" & ChrW(7841) & "n " & ChrW(273) & ChrW(227) & " sao l" & ChrW(432) & "u file g" & ChrW(7889) & "c ch" & ChrW(432) & "a? B" & ChrW(7845) & "m Yes " & ChrW(273) & ChrW(7875) & " c" & ChrW(224) & "i, No " & ChrW(273) & ChrW(7875) & " h" & ChrW(7911) & "y.", "C" & ChrW(224) & "i " & ChrW(273) & ChrW(7863) & "t macro v1.1", 4 + 32 + 256)
+    kq = Hop("S" & ChrW(7869) & " c" & ChrW(224) & "i macro v1.1b v" & ChrW(224) & "o file n" & ChrW(224) & "y:" & vbCrLf & "- X" & ChrW(243) & "a Module1-4 c" & ChrW(361) & " (n" & ChrW(7871) & "u c" & ChrW(242) & "n), th" & ChrW(234) & "m / c" & ChrW(7853) & "p nh" & ChrW(7853) & "t modPhieu, 2 c" & ChrW(7917) & "a s" & ChrW(7893) & " ch" & ChrW(7885) & "n lo" & ChrW(7841) & "i h" & ChrW(224) & "ng / c" & ChrW(7843) & "nh b" & ChrW(225) & "o" & vbCrLf & "- Thay code ThisWorkbook v" & ChrW(224) & " Sheet1" & vbCrLf & vbCrLf & "B" & ChrW(7841) & "n " & ChrW(273) & ChrW(227) & " sao l" & ChrW(432) & "u file g" & ChrW(7889) & "c ch" & ChrW(432) & "a? B" & ChrW(7845) & "m Yes " & ChrW(273) & ChrW(7875) & " c" & ChrW(224) & "i, No " & ChrW(273) & ChrW(7875) & " h" & ChrW(7911) & "y.", "C" & ChrW(224) & "i " & ChrW(273) & ChrW(7863) & "t macro v1.1", 4 + 32 + 256)
     If kq <> 6 Then Exit Sub
 
     buoc = "xoa module cu"
     For i = vbp.VBComponents.Count To 1 Step -1
         Set vbc = vbp.VBComponents(i)
-        If vbc.Type = 1 Or vbc.Type = 3 Then
-            If Left(vbc.Name, 8) <> "TuCaiDat" Then vbp.VBComponents.Remove vbc
+        If vbc.Type = 1 Then
+            If Left(vbc.Name, 8) <> "TuCaiDat" And vbc.Name <> "modPhieu" Then vbp.VBComponents.Remove vbc
         End If
     Next i
 
     buoc = "them modPhieu"
-    Set vbc = vbp.VBComponents.Add(1)
-    vbc.Name = "modPhieu"
+    Set vbc = TimThanhPhan("modPhieu")
+    If vbc Is Nothing Then
+        Set vbc = vbp.VBComponents.Add(1)
+        vbc.Name = "modPhieu"
+    End If
     ThemCode vbc, Src_modPhieu()
 
     buoc = "them frmCanhBao"
@@ -113,7 +134,7 @@ Private Function S_modPhieu_1() As String
     A s, "' Phien ban: v1.1"
     A s, "' ============================================================"
     A s, ""
-    A s, "Public Const PHIEN_BAN As String = ""v1.1a"""
+    A s, "Public Const PHIEN_BAN As String = ""v1.1b"""
     A s, "Private Const MAT_KHAU As String = ""TOTS"""
     A s, "Private Const TEN_FLAG As String = ""LaFileMau"""
     A s, "Public Const KG_MIN As Double = 20.1"

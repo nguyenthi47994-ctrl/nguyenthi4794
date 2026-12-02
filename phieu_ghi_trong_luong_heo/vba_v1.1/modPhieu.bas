@@ -5,7 +5,7 @@ Option Explicit
 ' Phien ban: v1.1
 ' ============================================================
 
-Public Const PHIEN_BAN As String = "v1.1a"
+Public Const PHIEN_BAN As String = "v1.1b"
 Private Const MAT_KHAU As String = "TOTS"
 Private Const TEN_FLAG As String = "LaFileMau"
 Public Const KG_MIN As Double = 20.1
