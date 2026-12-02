@@ -45,13 +45,14 @@ Chưa có (theo kế hoạch): `enhance.js` (v1.1), `export.js` (v1.2), `libs/` 
 | CamScanner (bảng nhập) | 1 | 1749x2560 | 211 | Rõ | cảnh báo Chữ sát mép (mép phải) |
 
 ## 5. Còn tồn tại / cần Thi quyết
-- Đường viền đen mỏng sát mép trang (bóng trang của app xem PDF) vẫn còn trong ảnh cắt ở 579, 369, 372. Chưa tự cắt bỏ vì sợ cắt nhầm khung thật của phiếu. Hỏi Thi ở lần giao v1.0.
+- Đường viền đen mỏng sát mép trang (bóng trang của app xem PDF) vẫn còn trong ảnh cắt ở 579, 369, 372. Chưa tự cắt bỏ vì sợ cắt nhầm khung thật của phiếu. **Thi chọn (02/12/2026): để nguyên ở v1.0, xử lý ở v1.1 cùng phần chỉnh trắng đen.**
 - Dòng "Được quét bằng CamScanner" và nút "Thêm vào ghi chú" nằm TRONG tờ nên vẫn còn (cấm xóa/vá ảnh).
 - Ảnh camera nghiêng: mới thử bằng ảnh giả tự tạo (sai số góc <= 15 điểm ảnh trên ảnh 3000x4000 khi sáng đều; khi tối + bóng lệch 1 góc ~240 điểm ảnh nhưng có cảnh báo "Cần xem lại"). CHƯA thử bằng ảnh camera thật của Thi. Khả năng sai ~30-40% với ảnh thật có bóng đổ/nền sáng.
 - Tờ bị tách đôi bởi dải màu đậm/ảnh đen lớn chạy suốt chiều ngang có thể bị cắt thành 2 trang giả (sẽ có nhãn Trang cụt / Cần xem lại).
 - Chưa có: xoay trang, hoàn tác, lưu lịch sử khi tắt web, trắng đen, in, PDF.
 
 ## 6. Việc tiếp theo
+- **Đang chờ:** Thi thử v1.0 bằng hình thật và báo lỗi (tiêu đề + log.txt + ảnh lỗi). Chưa làm v1.1 cho đến khi Thi báo (Thi chọn 02/12/2026).
 - v1.1: 3 kiểu trắng đen + thanh chỉnh + trước/sau + màu đỏ/mộc + tiết kiệm mực + KIỂM TRA MẤT NÉT + nút SOI KỸ.
 - v1.2: tờ in A4, PDF, lề kẹp đầu trang, đánh số trang, màn hình "Xem lại tất cả", hộp báo trang mờ trước khi in.
 
