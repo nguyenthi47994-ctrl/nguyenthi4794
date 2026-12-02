@@ -1,7 +1,7 @@
 /* config.js - Cài đặt chung của web "Cắt A4". Sửa số ở đây, không sửa trong code khác. */
 window.CatA4 = window.CatA4 || {};
 window.CatA4.CONFIG = {
-  VERSION: 'v1.1',
+  VERSION: 'v1.4',
   APP_NAME: 'Cắt A4 - In trắng đen',
 
   // Khổ A4
@@ -49,6 +49,34 @@ window.CatA4.CONFIG = {
     edgeScan: 14,               // tìm viền đen trong 14 điểm sát mép
     edgeDark: 150, edgeLineFrac: 0.20   // nét tối liền dài >= 20% chiều dài cạnh mới coi là viền
   },
+
+  // Cài sẵn theo loại hình (ghi đè lên cài đặt chung khi tạo trang mới)
+  presets: {
+    screen: { clean: 50, sharpen: 0 },
+    scan: { clean: 50, sharpen: 0 },
+    camera: { clean: 65, sharpen: 20 },
+    unknown: { clean: 50, sharpen: 0 }
+  },
+
+  // In A4 (mm). 1 trang = 1 tờ A4, không bao giờ gộp nhiều trang trên 1 tờ.
+  print: {
+    defaults: {
+      marginT: 8, marginR: 8, marginB: 8, marginL: 8,
+      clampEdge: 'top',          // 'top' | 'left' | 'none'
+      clampMm: 20,               // lề phía cạnh kẹp (10-30)
+      maxFit: false,             // "Vừa khít tối đa": lề 5mm, không kẹp
+      showName: true, name: 'Gr Tươi Sống',
+      showDate: true, date: '',  // để trống = ngày hôm nay
+      showNum: true,
+      inkLabel: true,            // ghi "ĐỘ RÕ: THẤP" ở mép tờ in của trang đỏ
+      fillNearA4: true,          // trang gần đúng A4 (sai < 3%) thì lấp đầy vùng in
+      understood: false          // đã đọc hướng dẫn hộp thoại in
+    },
+    dpi: 300, jpegQuality: 0.92, maxFitMm: 5, footerMinBottomMm: 9
+  },
+
+  // Phát hiện hình trùng (không đọc chữ): dấu vân tay ảnh + so điểm ảnh bản thu nhỏ
+  dup: { bitsMax: 10, madMax: 8 },
 
   THUMB_WIDTH: 150,
   RESULT_MAX_LONG: 1500,        // cỡ hình xem trước trang đã cắt

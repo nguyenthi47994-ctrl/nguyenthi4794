@@ -88,21 +88,27 @@
   /** Tính lại mọi số liệu của 1 trang theo 4 góc hiện tại. Trả về "patch" để cập nhật. */
   function measure(page, src) {
     var img = State.getImage(page.imageId);
-    var size = NS.Warp.quadSize(page.quad);
+    var size = NS.Pipe.outSize(page);
     var dpi = size.w / CFG.A4_WIDTH_INCH;
-    var cap = NS.Warp.render(src, page.quad, { maxW: CFG.quality.evalWidth });
+    var cap = NS.Pipe.crop(src, page, { maxW: CFG.quality.evalWidth });
     var qa = NS.Quality.analyze(cap);
     var geo = NS.Detect.judge(page.quad, img.width, img.height, page.method, Object.assign({}, page.methodInfo, { manual: !!page.manual }));
     var flags = geo.flags.slice();
     if (qa.edges.length) {
       flags.push({ code: 'edge', level: 'warn', text: 'Chữ sát mép (' + qa.edges.join(', ') + '), có thể bị cắt. Nếu còn chỗ, hãy kéo góc ra xa hơn.' });
     }
+    var orient = NS.Orient.analyze(cap), rotateWarn = false;
+    if (orient.dir === 'vertical') {
+      rotateWarn = true;
+      flags.push({ code: 'rotate', level: 'warn', text: 'Chữ có vẻ đang nằm dọc. Hãy bấm Xoay ⟳ hoặc ⟲ cho thẳng. (Web chỉ đoán được ngang/dọc, không đoán được chữ lộn ngược.)' });
+    }
     var level = NS.Quality.level(dpi, qa.sharp);
     return {
+      hash: NS.Dup.hashOf(cap), orient: orient.dir,
       size: { w: Math.round(size.w), h: Math.round(size.h) },
       dpi: dpi, sharp: qa.sharp, textBlocks: qa.textBlocks, level: level,
       flags: flags,
-      status: page.manual ? 'manual' : geo.status,
+      status: page.manual ? 'manual' : ((geo.status === 'review' || rotateWarn) ? 'review' : 'auto'),
       cut: flags.some(function (f) { return f.code === 'cut'; }),
       thumb: makeThumb(cap)
     };
@@ -120,24 +126,29 @@
     State.addImage(imgRec);
     cachePut(imgRec.id, src);
 
-    var list = [], paperArea = 0;
+    var paperArea = 0;
+    res.pages.forEach(function (dp) { var bb = NS.Warp.bounds(dp.quad); paperArea += (bb.x1 - bb.x0) * (bb.y1 - bb.y0); });
+    var coverage = paperArea / (an.w * an.h);
+    imgRec.type = res.method === 'whole' ? 'unknown' : (res.method === 'camera' ? 'camera' : (coverage >= 0.9 ? 'scan' : 'screen'));
+
+    var list = [];
     for (var i = 0; i < res.pages.length; i++) {
       var dp = res.pages[i];
       var quad = scaleQuad(dp.quad, an.sx, an.sy);
-      var b = NS.Warp.bounds(dp.quad); paperArea += (b.x1 - b.x0) * (b.y1 - b.y0);
       var page = {
         id: State.newPageId(), imageId: imgRec.id, index: i + 1, count: res.pages.length,
         quad: quad, autoQuad: NS.Warp.cloneQuad(quad),
         method: dp.method, autoMethod: dp.method,
-        methodInfo: { fill: dp.fill }, manual: false
+        methodInfo: { fill: dp.fill, multi: dp.multi }, manual: false,
+        rot: 0, selected: true, settings: NS.Ops.newSettings(imgRec.type), settingsManual: false
       };
       var m = measure(page, src);
       for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) page[k] = m[k];
       page.autoStatus = page.status; page.autoFlags = page.flags;
+      var dupe = NS.Dup.findMatch(page, State.pages.concat(list));
+      if (dupe) Loader.dupQueue.push({ page: page, old: dupe.old, sim: dupe.sim });
       list.push(page);
     }
-    var coverage = paperArea / (an.w * an.h);
-    imgRec.type = res.method === 'whole' ? 'unknown' : (res.method === 'camera' ? 'camera' : (coverage >= 0.9 ? 'scan' : 'screen'));
     State.addPages(list);
 
     var ms = Math.round(performance.now() - t0);
@@ -178,6 +189,7 @@
       notify(false, '');
       doneCount = 0; totalCount = 0;
       if (f.length && Loader.onFailures) Loader.onFailures(f);
+      if (Loader.onBatchDone) { try { Loader.onBatchDone(); } catch (e) { Log.error('Lỗi sau khi nạp xong', String(e)); } }
       var w = idleWaiters; idleWaiters = [];
       for (var i = 0; i < w.length; i++) w[i]();
     }
@@ -188,6 +200,8 @@
 
   var Loader = {
     onFailures: null,
+    onBatchDone: null,
+    dupQueue: [],
     set onProgress(fn) { progressCb = fn; },
     /** files: danh sách File theo đúng thứ tự người dùng đưa vào. Trả về số hình hợp lệ & số hình bị bỏ qua. */
     addFiles: function (files, namer) {
@@ -205,6 +219,7 @@
     whenIdle: function () { return new Promise(function (r) { if (!running && !queue.length) r(); else idleWaiters.push(r); }); },
     getSource: getSource,
     dropImage: dropImage,
+    releaseAll: function () { cache.forEach(function (c) { release(c.src); }); cache = []; pinnedId = null; results.length = 0; Loader.dupQueue.length = 0; },
     analysisOf: analysisOf,
     scaleQuad: scaleQuad,
     measure: measure,

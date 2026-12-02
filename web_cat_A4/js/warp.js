@@ -56,6 +56,7 @@
     if (opts.maxW && outW > opts.maxW) scale = Math.min(scale, opts.maxW / outW);
     if (opts.maxLong && Math.max(outW, outH) > opts.maxLong) scale = Math.min(scale, opts.maxLong / Math.max(outW, outH));
     if (opts.scaleUp && opts.scaleUp > 1) scale = opts.scaleUp;
+    if (opts.scale) scale = opts.scale;
     var w = Math.max(1, Math.round(outW * scale)), h = Math.max(1, Math.round(outH * scale));
     var out = newCanvas(w, h);
     var ctx = out.getContext('2d');
@@ -109,5 +110,16 @@
     return out;
   }
 
-  NS.Warp = { quadSize: quadSize, isAxisAligned: isAxisAligned, bounds: bounds, cloneQuad: cloneQuad, render: render, newCanvas: newCanvas, homography: homography };
+  /** Xoay canvas theo bội số 90 độ (chiều kim đồng hồ). Không đổi điểm ảnh nào, chỉ đổi chỗ. */
+  function rotate(cv, deg) {
+    deg = ((deg % 360) + 360) % 360;
+    if (!deg) return cv;
+    var swap = deg === 90 || deg === 270;
+    var out = newCanvas(swap ? cv.height : cv.width, swap ? cv.width : cv.height), ctx = out.getContext('2d');
+    ctx.translate(out.width / 2, out.height / 2); ctx.rotate(deg * Math.PI / 180);
+    ctx.drawImage(cv, -cv.width / 2, -cv.height / 2);
+    return out;
+  }
+
+  NS.Warp = { rotate: rotate, quadSize: quadSize, isAxisAligned: isAxisAligned, bounds: bounds, cloneQuad: cloneQuad, render: render, newCanvas: newCanvas, homography: homography };
 })();

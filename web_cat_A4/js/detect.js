@@ -134,7 +134,7 @@
     for (var i = 0; i < n; i++) mask[i] = gray[i] >= thr ? 1 : 0;
 
     var label = new Int32Array(n), stack = new Int32Array(n);
-    var bestArea = 0, bestLabel = 0, cur = 0;
+    var areas = [0], cur = 0;
     for (var s = 0; s < n; s++) {
       if (!mask[s] || label[s]) continue;
       cur++;
@@ -147,25 +147,39 @@
         if (py > 0 && mask[p - w] && !label[p - w]) { label[p - w] = cur; stack[sp++] = p - w; }
         if (py < h - 1 && mask[p + w] && !label[p + w]) { label[p + w] = cur; stack[sp++] = p + w; }
       }
-      if (area > bestArea) { bestArea = area; bestLabel = cur; }
+      areas[cur] = area;
     }
+    var bestArea = 0, bestLabel = 0;
+    for (var l = 1; l <= cur; l++) if (areas[l] > bestArea) { bestArea = areas[l]; bestLabel = l; }
     if (!bestLabel || bestArea < n * 0.08) return null;
 
-    // 4 góc = điểm xa nhất theo 4 hướng chéo
-    var tl = null, tr = null, br = null, bl = null, vTL = Infinity, vTR = -Infinity, vBR = -Infinity, vBL = Infinity;
+    // Nhiều tờ giấy trong 1 hình: lấy mọi mảng sáng đủ lớn (tối đa 8), xếp theo thứ tự đọc (trên xuống dưới, trái sang phải)
+    var chosen = [];
+    for (var c = 1; c <= cur; c++) if (areas[c] >= Math.max(n * 0.06, bestArea * 0.2)) chosen.push(c);
+    chosen.sort(function (a, b) { return areas[b] - areas[a]; });
+    chosen = chosen.slice(0, 8);
+    var idxOf = {}; chosen.forEach(function (c, i) { idxOf[c] = i; });
+    var cs = chosen.map(function () { return { tl: null, tr: null, br: null, bl: null, vTL: Infinity, vTR: -Infinity, vBR: -Infinity, vBL: Infinity }; });
     for (var q = 0; q < n; q++) {
-      if (label[q] !== bestLabel) continue;
-      var x = q % w, y = (q - x) / w;
-      var a = x + y, b = x - y;
-      if (a < vTL) { vTL = a; tl = { x: x, y: y }; }
-      if (a > vBR) { vBR = a; br = { x: x + 1, y: y + 1 }; }
-      if (b > vTR) { vTR = b; tr = { x: x + 1, y: y }; }
-      if (b < vBL) { vBL = b; bl = { x: x, y: y + 1 }; }
+      var ci = idxOf[label[q]];
+      if (ci === undefined) continue;
+      var o = cs[ci], x = q % w, y = (q - x) / w, a1 = x + y, b1 = x - y;
+      if (a1 < o.vTL) { o.vTL = a1; o.tl = { x: x, y: y }; }
+      if (a1 > o.vBR) { o.vBR = a1; o.br = { x: x + 1, y: y + 1 }; }
+      if (b1 > o.vTR) { o.vTR = b1; o.tr = { x: x + 1, y: y }; }
+      if (b1 < o.vBL) { o.vBL = b1; o.bl = { x: x, y: y + 1 }; }
     }
-    var quad = [tl, tr, br, bl];
-    var qa = Math.abs(polyArea(quad));
-    var fill = qa > 0 ? bestArea / qa : 0;
-    return { method: 'camera', pages: [{ quad: quad, method: 'camera', fill: fill, confidence: Math.min(1, fill), threshold: thr }] };
+    var multi = chosen.length > 1, pages = [];
+    chosen.forEach(function (c, i) {
+      var o = cs[i], quad = [o.tl, o.tr, o.br, o.bl], qa = Math.abs(polyArea(quad)), fill = qa > 0 ? areas[c] / qa : 0;
+      pages.push({ quad: quad, method: 'camera', fill: fill, confidence: Math.min(1, fill), threshold: thr, multi: multi });
+    });
+    pages.sort(function (a, b) {
+      var ay = (a.quad[0].y + a.quad[2].y) / 2, by = (b.quad[0].y + b.quad[2].y) / 2, tol = h * 0.12;
+      if (Math.abs(ay - by) > tol) return ay - by;
+      return (a.quad[0].x + a.quad[2].x) / 2 - (b.quad[0].x + b.quad[2].x) / 2;
+    });
+    return { method: 'camera', pages: pages };
   }
 
   function polyArea(q) {
@@ -203,6 +217,7 @@
     } else if (method === 'camera') {
       status = 'review';
       flags.push({ code: 'camera', level: 'info', text: 'Ảnh chụp giấy: tự cắt theo 4 góc tìm được. Hãy xem kỹ 4 góc.' });
+      if (info && info.multi) flags.push({ code: 'multi', level: 'warn', text: 'Hình có nhiều tờ giấy: web đã tách từng tờ (có thể sai khoảng 30%). Hãy xem kỹ từng tờ và thứ tự trang.' });
       if (info && info.fill !== undefined && info.fill < C.detect.quadFillMin) flags.push({ code: 'fill', level: 'warn', text: 'Hình tìm được không đều (bóng, nền sáng?). Hãy kéo 4 góc cho đúng.' });
       if (ratio < lo * 0.95 || ratio > hi * 1.05) flags.push({ code: 'ratio', level: 'warn', text: 'Tỉ lệ trang khác khổ A4 khá nhiều. Hãy kiểm tra 4 góc.' });
     }

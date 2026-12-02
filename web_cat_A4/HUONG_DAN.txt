@@ -1,0 +1,15 @@
+WEB "CẮT A4 - IN TRẮNG ĐEN" (v1.4)
+
+CÁCH MỞ
+1. Giải nén cả thư mục web_cat_A4 (đừng chỉ lấy riêng file index.html).
+2. Bấm đúp file index.html. Dùng Chrome hoặc Edge.
+3. Không cần mạng.
+
+3 BƯỚC
+1. Thêm hình: kéo thả, hoặc nút "Chọn nhiều hình", hoặc Ctrl+V.
+2. Kiểm tra trang: kéo 4 chấm cho vừa tờ giấy; tab "Chỉnh trắng đen"; nút SOI KỸ để tự so từng số.
+3. In / Lưu PDF.
+
+KHI BÁO LỖI: gửi tiêu đề câu trả lời, file log.txt (nút "Tải log.txt" trên web), ảnh lỗi.
+
+Hình gốc không bao giờ bị sửa. Lịch sử chỉ lưu trên máy này, trong trình duyệt này.

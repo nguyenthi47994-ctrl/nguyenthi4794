@@ -63,6 +63,20 @@
       var n = Math.max(0, Math.min(pages.length - 1, idx + d));
       State.select(pages[n].id);
     },
+    insertPage: function (p, idx) { pages.splice(Math.max(0, Math.min(pages.length, idx)), 0, p); selectedId = p.id; emit('pages'); },
+    movePage: function (id, newIdx) {
+      var i = State.indexOfPage(id); if (i < 0) return;
+      newIdx = Math.max(0, Math.min(pages.length - 1, newIdx)); if (newIdx === i) return;
+      var p = pages.splice(i, 1)[0]; pages.splice(newIdx, 0, p); emit('pages');
+    },
+    imageCount: function () { var seen = {}, n = 0; pages.forEach(function (p) { if (!seen[p.imageId]) { seen[p.imageId] = 1; n++; } }); return n; },
+    counters: function () { return { nextImageId: nextImageId, nextPageId: nextPageId, nextOrdinal: nextOrdinal }; },
+    restore: function (data) {
+      images = data.images; pages = data.pages;
+      nextImageId = data.counters.nextImageId; nextPageId = data.counters.nextPageId; nextOrdinal = data.counters.nextOrdinal;
+      selectedId = pages.length ? pages[0].id : null; emit('pages');
+    },
+    clearAll: function () { images = []; pages = []; selectedId = null; emit('pages'); },
     notify: function (what) { emit(what || 'pages'); }
   };
   NS.State = State;

@@ -16,9 +16,9 @@
       </div>
     </div>
     <ol class="steps">
-      <li class="step" id="step1"><b>1</b><span>Thêm hình</span></li>
-      <li class="step" id="step2"><b>2</b><span>Kiểm tra trang</span></li>
-      <li class="step disabled" id="step3" title="Sẽ có ở bản v1.2"><b>3</b><span>In / Lưu PDF</span><em>sắp có</em></li>
+      <li class="step" id="step1" role="button" tabindex="0" title="Thêm hình"><b>1</b><span>Thêm hình</span></li>
+      <li class="step" id="step2" role="button" tabindex="0" title="Kiểm tra trang"><b>2</b><span>Kiểm tra trang</span></li>
+      <li class="step disabled" id="step3" role="button" tabindex="0" title="In / Lưu PDF"><b>3</b><span>In / Lưu PDF</span></li>
     </ol>
     <div class="top-actions">
       <button id="btnLog" class="btn btn-ghost" title="Tải file log.txt để gửi khi báo lỗi">Tải log.txt</button>
@@ -68,22 +68,29 @@
             <button id="tabCut" class="tab on" type="button" role="tab">Cắt trang</button>
             <button id="tabBw" class="tab" type="button" role="tab">Chỉnh trắng đen</button>
           </div>
-          <span id="cutTools" class="cut-tools">
-            <span class="sep"></span>
-            <button id="btnRedetect" class="btn" type="button" title="Thử cách tìm trang khác khi tự cắt bị sai">Cắt tự động lại</button>
-            <button id="btnReset" class="btn" type="button" title="Trả 4 góc về lúc web tự cắt lần đầu">Về góc ban đầu</button>
-            <span class="sep"></span>
-            <button id="btnZoomOut" class="btn btn-icon" type="button" title="Thu nhỏ ảnh gốc">−</button>
-            <button id="btnFit" class="btn" type="button" title="Vừa khung (hoặc bấm đúp vào ảnh)">Vừa khung</button>
-            <button id="btnZoomIn" class="btn btn-icon" type="button" title="Phóng to ảnh gốc">＋</button>
-          </span>
+          <span class="sep"></span>
+          <button id="btnUndo" class="btn btn-icon" type="button" title="Hoàn tác (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button id="btnRedo" class="btn btn-icon" type="button" title="Làm lại (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <span class="sep"></span>
+          <button id="btnRotL" class="btn btn-icon" type="button" title="Xoay trái 90°"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
+          <button id="btnRotR" class="btn btn-icon" type="button" title="Xoay phải 90°"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button>
+          <span class="sep"></span>
+          <button id="btnUp" class="btn btn-icon" type="button" title="Dời trang lên (đổi thứ tự)"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="btnDown" class="btn btn-icon" type="button" title="Dời trang xuống (đổi thứ tự)"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
           <span class="grow"></span>
           <button id="btnDelete" class="btn btn-danger" type="button" title="Xóa trang đang xem (phím Delete)">Xóa trang</button>
         </div>
 
         <div class="panes" id="viewCut">
           <div class="pane pane-editor">
-            <div class="pane-title"><b>Hình gốc</b> — kéo 4 chấm cho vừa tờ giấy</div>
+            <div class="pane-title"><b>Hình gốc</b><span class="muted">kéo 4 chấm cho vừa tờ giấy</span>
+              <span class="pane-tools">
+                <button id="btnRedetect" class="btn btn-sm" type="button" title="Thử cách tìm trang khác khi tự cắt bị sai">Cắt tự động lại</button>
+                <button id="btnReset" class="btn btn-sm" type="button" title="Trả 4 góc về lúc web tự cắt lần đầu">Về góc ban đầu</button>
+                <button id="btnZoomOut" class="btn btn-sm btn-icon" type="button" title="Thu nhỏ ảnh gốc">−</button>
+                <button id="btnFit" class="btn btn-sm" type="button" title="Vừa khung (hoặc bấm đúp vào ảnh)">Vừa khung</button>
+                <button id="btnZoomIn" class="btn btn-sm btn-icon" type="button" title="Phóng to ảnh gốc">＋</button>
+              </span></div>
             <div class="pane-body"><canvas id="editorCanvas"></canvas><div id="busy" class="busy" hidden>Đang mở hình…</div></div>
           </div>
           <div class="pane pane-result">
@@ -119,6 +126,8 @@
                 <button type="button" data-c="dark">Làm đậm đen</button>
               </div>
               <button id="btnDefaults" class="btn" type="button">Đặt lại trang này về Cân bằng</button>
+              <button id="btnApplyAll" class="btn btn-primary" type="button" title="Chép kiểu trắng đen của trang này sang mọi trang. Không đụng 4 góc cắt.">Áp dụng cho tất cả trang</button>
+              <button id="btnApplyTicked" class="btn" type="button" title="Chỉ các trang đang được tick để in">Áp dụng cho các trang đã tick</button>
             </div>
             <div class="bw-col">
               <h3>Chỉnh mức</h3>
@@ -135,6 +144,50 @@
         <div class="info" id="info"></div>
       </section>
     </section>
+
+    <!-- Màn hình In / Lưu PDF -->
+    <section id="screenPrint" class="printscr" hidden>
+      <aside class="pr-side">
+        <h3>Giấy và lề (mm)</h3>
+        <label class="row"><span>Cạnh kẹp tập</span><select id="pClamp"><option value="top">Trên (đầu tờ)</option><option value="left">Trái</option><option value="none">Không kẹp</option></select></label>
+        <label class="slider"><span>Lề phía cạnh kẹp <output id="oClampMm">20</output> mm</span><input type="range" id="pClampMm" min="10" max="30" step="1" value="20"></label>
+        <div class="grid4">
+          <label>Trên<input type="number" id="pMarginT" min="3" max="40" step="1"></label>
+          <label>Phải<input type="number" id="pMarginR" min="3" max="40" step="1"></label>
+          <label>Dưới<input type="number" id="pMarginB" min="3" max="40" step="1"></label>
+          <label>Trái<input type="number" id="pMarginL" min="3" max="40" step="1"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pMaxFit"> <span><b>Vừa khít tối đa</b><small>Lề 5 mm, không kẹp. Máy in văn phòng có thể cụt mép.</small></span></label>
+        <label class="check"><input type="checkbox" id="pFill"> <span><b>Trang gần đúng A4 thì lấp đầy vùng in</b><small>Chỉ khi sai dưới 3%, chữ không bị méo đáng kể.</small></span></label>
+        <h3>Dòng chân tờ (cạnh dưới)</h3>
+        <label class="check"><input type="checkbox" id="pShowName"> <span><b>Tên</b><input type="text" id="pName" maxlength="40"></span></label>
+        <label class="check"><input type="checkbox" id="pShowDate"> <span><b>Ngày</b><input type="text" id="pDate" maxlength="12" placeholder="để trống = hôm nay"></span></label>
+        <label class="check"><input type="checkbox" id="pShowNum"> <span><b>Số trang trong tập</b><small>Ví dụ 3/12, theo thứ tự các trang đã tick.</small></span></label>
+        <label class="check"><input type="checkbox" id="pInk"> <span><b>Ghi "ĐỘ RÕ: THẤP" ở mép tờ của trang MỜ</b><small>Để người cầm tờ in biết cần đối chiếu bản gốc.</small></span></label>
+        <div class="pr-help">
+          <b>Khi hộp thoại in của trình duyệt hiện ra:</b>
+          <ol><li>Chọn <b>Tỉ lệ 100%</b> (không chọn "Vừa trang")</li><li>Lề: <b>Không</b></li><li>Tắt <b>Đầu trang và chân trang</b></li></ol>
+        </div>
+      </aside>
+      <section class="pr-main">
+        <div class="pr-top">
+          <div id="prSummary" class="pr-summary"></div>
+          <button id="btnProblems" class="btn btn-sm" type="button" hidden>Xem trang có vấn đề</button>
+        </div>
+        <div id="prProgress" class="progress" hidden><div class="progress-text" id="prProgressText"></div><div class="bar"><i id="prProgressBar"></i></div></div>
+        <div id="prProblems" class="pr-problems" hidden></div>
+        <div id="prGrid" class="pr-grid"></div>
+        <div class="pr-actions">
+          <button id="btnPrBack" class="btn" type="button">◀ Quay lại sửa</button>
+          <button id="btnPrTest" class="btn" type="button" title="In 1 tờ có khung lề, vạch mảnh, chữ 6-8-10pt để biết máy in in được tới đâu">Tờ thử máy in</button>
+          <span class="grow"></span>
+          <button id="btnPrOne" class="btn" type="button" title="In thử 1 tờ (tờ đang chọn, hoặc tờ đầu) trước khi in cả loạt">In thử 1 tờ</button>
+          <button id="btnPrZip" class="btn" type="button" title="PDF + ảnh gốc nguyên vẹn + danh sách">Lưu bộ hồ sơ (ZIP)</button>
+          <button id="btnPrPdf" class="btn" type="button">Lưu PDF</button>
+          <button id="btnPrPrint" class="btn btn-primary btn-big-sm" type="button">In tất cả</button>
+        </div>
+      </section>
+    </section>
   </main>
 
   <footer class="hintbar">
@@ -143,6 +196,8 @@
     <span><kbd>Delete</kbd> xóa trang</span>
     <span>Lăn chuột trên hình gốc: phóng to · Bấm đúp: vừa khung</span>
     <span class="grow"></span>
+    <span id="storeInfo" class="store-info" title="Dữ liệu chỉ nằm trên máy này, trong trình duyệt này. Đổi trình duyệt hoặc đổi máy sẽ không thấy."></span>
+    <button id="btnClearAll" class="link-btn" type="button">Xóa hết</button>
     <span class="version-foot" id="versionFoot">v1.0</span>
   </footer>
 
@@ -151,9 +206,10 @@
   <div id="modal" class="modal" hidden>
     <div class="modal-box">
       <h2 id="modalTitle"></h2>
-      <p id="modalText"></p>
+      <div id="modalText" class="modal-text"></div>
       <div class="modal-actions">
         <button id="modalCancel" class="btn" type="button">Quay lại</button>
+        <button id="modalThird" class="btn" type="button" hidden></button>
         <button id="modalOk" class="btn btn-danger" type="button">Đồng ý</button>
       </div>
     </div>
@@ -179,12 +235,23 @@
   <script src="js/logger.js"></script>
   <script src="js/state.js"></script>
   <script src="js/warp.js"></script>
+  <script src="js/pipe.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/orient.js"></script>
+  <script src="js/dup.js"></script>
   <script src="js/quality.js"></script>
   <script src="js/enhance.js"></script>
   <script src="js/detect.js"></script>
+  <script src="js/ops.js"></script>
   <script src="js/loader.js"></script>
   <script src="js/crop-editor.js"></script>
   <script src="js/soi.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/print-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
