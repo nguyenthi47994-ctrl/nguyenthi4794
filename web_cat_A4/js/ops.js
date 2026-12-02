@@ -2,7 +2,6 @@
 (function () {
   var NS = window.CatA4 = window.CatA4 || {};
   var State = NS.State, H = NS.History, Log = NS.Logger;
-  var REMEMBER = ['mode', 'bold', 'color', 'saver', 'trimEdge'];
   var hooks = { pageChanged: function () {} };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -10,14 +9,10 @@
     hooks: hooks,
     ensure: function (p) { if (!p.settings) p.settings = NS.Enhance.defaults(); return p.settings; },
 
-    /** Cài đặt cho trang mới = cài sẵn theo loại hình + (kiểu/độ đậm/màu/tiết kiệm mực/bỏ viền) của lần chỉnh gần nhất. */
+    /** Cài đặt cho trang mới = MẶC ĐỊNH + cài sẵn theo loại hình. Không nhớ gì từ lần trước. */
     newSettings: function (type) {
-      var base = Object.assign({}, NS.Enhance.defaults(), NS.CONFIG.presets[type] || {});
-      var last = NS.Settings.get('last', null);
-      if (last) REMEMBER.forEach(function (k) { if (last[k] !== undefined) base[k] = last[k]; });
-      return base;
+      return Object.assign({}, NS.Enhance.defaults(), NS.CONFIG.presets[type] || {});
     },
-    remember: function (st) { var o = {}; REMEMBER.forEach(function (k) { o[k] = st[k]; }); NS.Settings.set('last', o); },
 
     snap: function (p) {
       return { quad: clone(p.quad), rot: p.rot || 0, settings: clone(Ops.ensure(p)), manual: !!p.manual, method: p.method, methodInfo: clone(p.methodInfo || {}), settingsManual: !!p.settingsManual, selected: p.selected !== false };

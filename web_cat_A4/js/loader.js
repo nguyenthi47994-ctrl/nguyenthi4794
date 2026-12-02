@@ -134,7 +134,8 @@
     var list = [];
     for (var i = 0; i < res.pages.length; i++) {
       var dp = res.pages[i];
-      var quad = scaleQuad(dp.quad, an.sx, an.sy);
+      var quad = scaleQuad(dp.quad, an.sx, an.sy), refined = null;
+      if (dp.method === 'rows') { var rf = NS.Refine.edges(src, quad); quad = rf.quad; refined = rf.delta; }
       var page = {
         id: State.newPageId(), imageId: imgRec.id, index: i + 1, count: res.pages.length,
         quad: quad, autoQuad: NS.Warp.cloneQuad(quad),
@@ -144,7 +145,7 @@
       };
       var m = measure(page, src);
       for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) page[k] = m[k];
-      page.autoStatus = page.status; page.autoFlags = page.flags;
+      page.autoStatus = page.status; page.autoFlags = page.flags; page.refined = refined;
       var dupe = NS.Dup.findMatch(page, State.pages.concat(list));
       if (dupe) Loader.dupQueue.push({ page: page, old: dupe.old, sim: dupe.sim });
       list.push(page);
@@ -154,7 +155,7 @@
     var ms = Math.round(performance.now() - t0);
     var summary = {
       name: job.name, size: src.width + 'x' + src.height, method: res.method, type: imgRec.type, pages: list.map(function (p) {
-        return { n: p.index, quad: p.quad.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }), w: p.size.w, h: p.size.h, dpi: Math.round(p.dpi), sharp: Math.round(p.sharp), level: p.level, status: p.status, flags: p.flags.map(function (f) { return f.code; }) };
+        return { n: p.index, refined: p.refined, quad: p.quad.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }), w: p.size.w, h: p.size.h, dpi: Math.round(p.dpi), sharp: Math.round(p.sharp), level: p.level, status: p.status, flags: p.flags.map(function (f) { return f.code; }) };
       }), ms: ms
     };
     results.push(summary);

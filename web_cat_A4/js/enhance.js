@@ -327,6 +327,7 @@
     return { after: after, before: before, loss: loss, trim: trim, scale: pw / w, ms: Math.round(performance.now() - t0) };
   };
 
+  E.unsharpLimited = unsharpLimited;
   E.detectEdgeLines = detectEdgeLines;
   E.defaults = function () { return Object.assign({}, NS.CONFIG.enhance.defaults); };
   E.MODES = { balanced: 'Cân bằng', bold: 'Chữ đậm', photo: 'Giữ ảnh' };

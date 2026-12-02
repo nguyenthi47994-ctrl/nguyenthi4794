@@ -28,6 +28,30 @@
   }
 
   /**
+   * In thật (300 dpi): phóng/thu bằng Lanczos-3, làm nét nhẹ CÓ GIỚI HẠN (không tạo nét mới), chốt nền trắng tuyệt đối.
+   * Kiểu "Chữ đậm": thêm đường cong chốt đen/trắng để mép chữ gọn, rõ.
+   */
+  function drawFinal(ctx, proc, dx, dy, dw, dh, mode) {
+    var pw = proc.width, ph = proc.height, tw = Math.max(1, Math.round(dw)), th = Math.max(1, Math.round(dh));
+    var tc = NS.Warp.newCanvas(pw, ph), tx = tc.getContext('2d', { willReadFrequently: true });
+    tx.drawImage(proc, 0, 0);
+    var d = tx.getImageData(0, 0, pw, ph).data, g = new Float32Array(pw * ph), i, j;
+    for (i = 0, j = 0; i < g.length; i++, j += 4) g[i] = d[j];
+    var y = (tw === pw && th === ph) ? g : NS.Resample.resizeGray(g, pw, ph, tw, th);
+    var bold = mode === 'bold';
+    y = NS.Enhance.unsharpLimited(y, tw, th, bold ? 0.5 : 0.6);
+    var id = ctx.createImageData(tw, th), o = id.data;
+    for (i = 0, j = 0; i < y.length; i++, j += 4) {
+      var v = y[i];
+      if (bold) { var t = (v - 70) / 115; t = t < 0 ? 0 : (t > 1 ? 1 : t); v = t * t * (3 - 2 * t) * 255; }
+      else if (v >= 244) v = 255;
+      v = v < 0 ? 0 : (v > 255 ? 255 : v + 0.5) | 0;
+      o[j] = v; o[j + 1] = v; o[j + 2] = v; o[j + 3] = 255;
+    }
+    ctx.putImageData(id, Math.round(dx), Math.round(dy));
+  }
+
+  /**
    * proc: ảnh trang đã chỉnh trắng đen (canvas/bitmap). o = {scale, ps, n, N, low, preview}
    * Trả về canvas tờ A4 (nền trắng tuyệt đối).
    */
@@ -44,8 +68,8 @@
       var k = Math.min(bw / proc.width, bh / proc.height);
       dw = proc.width * k; dh = proc.height * k; dx = bx + (bw - dw) / 2; dy = by + (bh - dh) / 2;
     }
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(proc, dx, dy, dw, dh);
+    if (s >= 0.99 && !o.legacy) drawFinal(ctx, proc, dx, dy, dw, dh, o.mode);
+    else { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(proc, dx, dy, dw, dh); }
 
     // dòng chân tờ ở cạnh DƯỚI (ngoài vùng trang)
     var txt = o.N ? footerText(ps, o.n, o.N) : '';

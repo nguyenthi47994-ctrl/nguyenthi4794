@@ -5,6 +5,7 @@
     /** Cỡ trang sau khi xoay (điểm ảnh ở ảnh gốc). */
     outSize: function (page) {
       var s = NS.Warp.quadSize(page.quad), r = (page.rot || 0) % 180;
+      if (NS.Warp.isAxisAligned(page.quad)) { var b = NS.Warp.bounds(page.quad); s = { w: Math.max(1, Math.round(b.x1) - Math.round(b.x0)), h: Math.max(1, Math.round(b.y1) - Math.round(b.y0)) }; }
       return r ? { w: s.h, h: s.w } : { w: s.w, h: s.h };
     },
     /** opts.maxW / opts.maxLong giới hạn cỡ SAU khi xoay. Không bao giờ phóng to. */

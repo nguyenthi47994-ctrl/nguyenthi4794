@@ -13,7 +13,7 @@
     ['pShowName', 'showName', 'chk'], ['pName', 'name', 'str'], ['pShowDate', 'showDate', 'chk'], ['pDate', 'date', 'str'],
     ['pShowNum', 'showNum', 'chk'], ['pInk', 'inkLabel', 'chk']
   ];
-  function savePs() { NS.Settings.set('print', ps); }
+  function savePs() { /* không lưu: mỗi lần mở web là mặc định */ }
   function selectedPages() { return State.pages.filter(function (p) { return p.selected !== false; }); }
 
   function syncFields() {
@@ -75,7 +75,7 @@
     var e = NS.Export.getProcBlob(p.id);
     if (p.selected === false || !e) return;
     var bmp = await createImageBitmap(e.blob);
-    var sh = NS.Sheet.compose(bmp, { scale: 0.16, ps: ps, n: n, N: N, low: p.level === 'red', preview: true });
+    var sh = NS.Sheet.compose(bmp, { scale: 0.22, ps: ps, n: n, N: N, low: p.level === 'red', preview: true });
     if (bmp.close) bmp.close();
     k.cv.width = sh.width; k.cv.height = sh.height; k.cv.getContext('2d').drawImage(sh, 0, 0);
     k.cv.hidden = false; k.img.hidden = true;
@@ -219,7 +219,7 @@
 
   PU.init = function (a) {
     api = a;
-    ps = Object.assign({}, C.print.defaults, NS.Settings.get('print', {}));
+    ps = Object.assign({}, C.print.defaults);
     syncFields(); bindFields();
     $('btnPrBack').onclick = function () { api.showScreen('work'); };
     $('btnPrPrint').onclick = function () { run('print'); };

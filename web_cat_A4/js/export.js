@@ -35,7 +35,7 @@
       var p = pages[i];
       if (opts.only && p.id !== opts.only) continue;
       var e = await prepareProc(p), bmp = await createImageBitmap(e.blob);
-      var cv = NS.Sheet.compose(bmp, { scale: 1, ps: ps, n: i + 1, N: N, low: p.level === 'red' });
+      var cv = NS.Sheet.compose(bmp, { scale: 1, ps: ps, n: i + 1, N: N, low: p.level === 'red', mode: p.settings.mode });
       if (bmp.close) bmp.close();
       var mime = e.lossless ? 'image/png' : 'image/jpeg';
       var blob = await blobOf(cv, mime, C.print.jpegQuality);

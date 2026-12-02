@@ -50,7 +50,11 @@
    */
   function render(src, quad, opts) {
     opts = opts || {};
-    var size = quadSize(quad);
+    var size = quadSize(quad), aligned = isAxisAligned(quad), ax0 = 0, ay0 = 0;
+    if (aligned) {   // cắt thẳng: bám đúng ranh giới điểm ảnh để KHÔNG bị nhòe do lệch nửa điểm
+      var bb = bounds(quad); ax0 = Math.round(bb.x0); ay0 = Math.round(bb.y0);
+      size = { w: Math.max(1, Math.round(bb.x1) - ax0), h: Math.max(1, Math.round(bb.y1) - ay0) };
+    }
     var outW = Math.max(1, Math.round(size.w)), outH = Math.max(1, Math.round(size.h));
     var scale = 1;
     if (opts.maxW && outW > opts.maxW) scale = Math.min(scale, opts.maxW / outW);
@@ -62,10 +66,9 @@
     var ctx = out.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
 
-    if (isAxisAligned(quad)) {
-      var bx = bounds(quad);
+    if (aligned) {
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(src, bx.x0, bx.y0, bx.x1 - bx.x0, bx.y1 - bx.y0, 0, 0, w, h);
+      ctx.drawImage(src, ax0, ay0, outW, outH, 0, 0, w, h);
       return out;
     }
     return perspective(src, quad, out, w, h);

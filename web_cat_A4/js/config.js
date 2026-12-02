@@ -1,7 +1,7 @@
 /* config.js - Cài đặt chung của web "Cắt A4". Sửa số ở đây, không sửa trong code khác. */
 window.CatA4 = window.CatA4 || {};
 window.CatA4.CONFIG = {
-  VERSION: 'v1.4',
+  VERSION: 'v1.5',
   APP_NAME: 'Cắt A4 - In trắng đen',
 
   // Khổ A4
@@ -41,7 +41,7 @@ window.CatA4.CONFIG = {
 
   // Chỉnh trắng đen
   enhance: {
-    defaults: { mode: 'balanced', bold: 0, clean: 50, sharpen: 0, color: 'keep', saver: false, trimEdge: false },
+    defaults: { mode: 'balanced', bold: 2, clean: 50, sharpen: 0, color: 'keep', saver: false, trimEdge: false },
     lossWarnPct: 2,             // mất quá 2% chấm/nét nhỏ thì cảnh báo đỏ
     boldMaxWidth: 3200,         // kiểu "Chữ đậm" phóng gấp 2 nếu ảnh sau phóng không rộng quá số này
     boldMinSharpen: 40,         // kiểu "Chữ đậm" luôn làm nét nhẹ tối thiểu trước khi tách ngưỡng

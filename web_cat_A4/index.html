@@ -125,18 +125,17 @@
                 <button type="button" data-c="keep" class="on">Giữ nguyên</button>
                 <button type="button" data-c="dark">Làm đậm đen</button>
               </div>
-              <button id="btnDefaults" class="btn" type="button">Đặt lại trang này về Cân bằng</button>
+              <button id="btnDefaults" class="btn" type="button">Đặt lại trang này về mặc định</button>
               <button id="btnApplyAll" class="btn btn-primary" type="button" title="Chép kiểu trắng đen của trang này sang mọi trang. Không đụng 4 góc cắt.">Áp dụng cho tất cả trang</button>
               <button id="btnApplyTicked" class="btn" type="button" title="Chỉ các trang đang được tick để in">Áp dụng cho các trang đã tick</button>
             </div>
             <div class="bw-col">
               <h3>Chỉnh mức</h3>
-              <label class="slider"><span>Độ đậm chữ <output id="oBold">0</output></span><input type="range" id="rBold" min="-4" max="4" step="1" value="0"><em><i>Nhạt</i><i>Đậm</i></em></label>
+              <label class="slider"><span>Độ đậm chữ <output id="oBold">2</output></span><input type="range" id="rBold" min="-4" max="4" step="1" value="2"><em><i>Nhạt</i><i>Đậm</i></em></label>
               <label class="slider"><span>Độ sạch nền <output id="oClean">50</output></span><input type="range" id="rClean" min="0" max="100" step="5" value="50"><em><i>Giữ nhiều</i><i>Sạch hơn</i></em></label>
               <label class="slider"><span>Làm nét nhẹ <output id="oSharp">0</output></span><input type="range" id="rSharp" min="0" max="100" step="10" value="0"><em><i>Tắt</i><i>Mạnh</i></em></label>
               <h3>Khác</h3>
               <label class="check"><input type="checkbox" id="cSaver"> <span><b>Tiết kiệm mực</b><small>Nền trắng tuyệt đối, chỉ in chữ. Có thể làm mất nét mờ.</small></span></label>
-              <label class="check"><input type="checkbox" id="cTrim"> <span><b>Bỏ viền đen sát mép</b><small id="trimHint">Bóng trang của app xem PDF.</small></span></label>
             </div>
           </aside>
         </div>
@@ -196,8 +195,6 @@
     <span><kbd>Delete</kbd> xóa trang</span>
     <span>Lăn chuột trên hình gốc: phóng to · Bấm đúp: vừa khung</span>
     <span class="grow"></span>
-    <span id="storeInfo" class="store-info" title="Dữ liệu chỉ nằm trên máy này, trong trình duyệt này. Đổi trình duyệt hoặc đổi máy sẽ không thấy."></span>
-    <button id="btnClearAll" class="link-btn" type="button">Xóa hết</button>
     <span class="version-foot" id="versionFoot">v1.0</span>
   </footer>
 
@@ -243,13 +240,14 @@
   <script src="js/enhance.js"></script>
   <script src="js/detect.js"></script>
   <script src="js/ops.js"></script>
+  <script src="js/refine.js"></script>
   <script src="js/loader.js"></script>
   <script src="js/crop-editor.js"></script>
   <script src="js/soi.js"></script>
+  <script src="js/resample.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/zip.js"></script>
-  <script src="js/store.js"></script>
   <script src="js/export.js"></script>
   <script src="js/print-ui.js"></script>
   <script src="js/app.js"></script>

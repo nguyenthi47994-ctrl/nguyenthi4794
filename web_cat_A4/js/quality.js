@@ -47,7 +47,7 @@
     // Bỏ qua 12 điểm ở mỗi góc (viền bóng của trang hay chạy qua góc), nối các đoạn tối cách nhau rất gần.
     var CORNER = 12;
     function darkCount(lines, get) {
-      var lo = Math.min(CORNER, lines >> 2), hi = lines - lo;
+      var lo = Math.min(Math.max(CORNER, Math.round(lines * 0.03)), lines >> 2), hi = lines - lo;
       var longRun = Math.max(8, Math.round(lines * C.edgeLineFrac)), mergeGap = Math.max(6, Math.round(lines * 0.004));
       var runs = [], start = -1, last = -1;
       for (var a = lo; a < hi; a++) {
