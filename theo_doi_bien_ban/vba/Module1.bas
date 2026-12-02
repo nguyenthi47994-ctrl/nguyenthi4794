@@ -224,9 +224,9 @@ End Function
 ' ---------- FORM LOC (UserForm dung bang code) ----------
 ' Form chi tao 1 lan (can Excel cho phep "Trust access to the VBA project object model").
 ' Neu chua duoc phep: tam dung hop nhap so, khong loi.
-Private Function MoForm() As Object
+Private Function MoForm(ByVal ten As String) As Object
     On Error Resume Next
-    Set MoForm = UserForms.Add("frmLoc")
+    Set MoForm = UserForms.Add(ten)
     On Error GoTo 0
 End Function
 
@@ -239,22 +239,48 @@ Private Sub BaoCanBatQuyen()
         "Lần này tạm dùng hộp nhập số.", vbInformation, "CHƯA TẠO ĐƯỢC FORM"
 End Sub
 
-Private Function TaoFormLoc() As Boolean
-    Dim vbc As Object, d As Object, i As Long, t As String, daThem As Boolean
-    TaoFormLoc = False
+' tao 1 UserForm bang code. dsCtl: "L:ten,O:ten,B:ten,K:ten,T:ten"
+' (L nhan, O o chon, B nut, K o tick, T danh sach). ma: ma lenh cua form.
+Private Function TaoFormChung(ByVal tenForm As String, ByVal dsCtl As String, ByVal ma As String) As Boolean
+    Dim vbc As Object, d As Object, daThem As Boolean
+    Dim mang() As String, kv() As String, i As Long, progId As String
+    TaoFormChung = False
     On Error GoTo Loi
     Set vbc = ThisWorkbook.VBProject.VBComponents.Add(3)
     daThem = True
-    vbc.Name = "frmLoc"
+    vbc.Name = tenForm
     Set d = vbc.Designer
-    d.Controls.Add "Forms.Label.1", "lblNen", True
-    d.Controls.Add "Forms.Label.1", "lblTieuDe", True
-    d.Controls.Add "Forms.Label.1", "lblHuongDan", True
-    For i = 1 To 6
-        d.Controls.Add "Forms.OptionButton.1", "opt" & i, True
+    mang = Split(dsCtl, ",")
+    For i = LBound(mang) To UBound(mang)
+        kv = Split(mang(i), ":")
+        Select Case kv(0)
+            Case "L": progId = "Forms.Label.1"
+            Case "O": progId = "Forms.OptionButton.1"
+            Case "B": progId = "Forms.CommandButton.1"
+            Case "K": progId = "Forms.CheckBox.1"
+            Case "T": progId = "Forms.ListBox.1"
+        End Select
+        d.Controls.Add progId, kv(1), True
     Next i
-    d.Controls.Add "Forms.CommandButton.1", "cmdLoc", True
-    d.Controls.Add "Forms.CommandButton.1", "cmdHuy", True
+    vbc.CodeModule.AddFromString ma
+    TaoFormChung = True
+    Exit Function
+Loi:
+    GhiLog "TaoFormChung(" & tenForm & ") loi " & Err.Number & ": " & Err.Description
+    If daThem Then
+        On Error Resume Next
+        ThisWorkbook.VBProject.VBComponents.Remove vbc
+    End If
+    TaoFormChung = False
+End Function
+
+Private Function TaoFormLoc() As Boolean
+    Dim t As String, ds As String, i As Long
+    ds = "L:lblNen,L:lblTieuDe,L:lblHuongDan"
+    For i = 1 To 6
+        ds = ds & ",O:opt" & i
+    Next i
+    ds = ds & ",B:cmdLoc,B:cmdHuy"
     t = "Private Sub cmdLoc_Click()" & vbCrLf
     t = t & "    Dim i As Long" & vbCrLf
     t = t & "    For i = 1 To 6" & vbCrLf
@@ -273,16 +299,35 @@ Private Function TaoFormLoc() As Boolean
     t = t & "        Me.Hide" & vbCrLf
     t = t & "    End If" & vbCrLf
     t = t & "End Sub" & vbCrLf
-    vbc.CodeModule.AddFromString t
-    TaoFormLoc = True
-    Exit Function
-Loi:
-    GhiLog "TaoFormLoc loi " & Err.Number & ": " & Err.Description
-    If daThem Then
-        On Error Resume Next
-        ThisWorkbook.VBProject.VBComponents.Remove vbc
-    End If
-    TaoFormLoc = False
+    TaoFormLoc = TaoFormChung("frmLoc", ds, t)
+End Function
+
+Private Function TaoFormXoa() As Boolean
+    Dim t As String, ds As String, i As Long
+    ds = "L:lblNen,L:lblTieuDe,L:lblCanhBao"
+    For i = 1 To 5
+        ds = ds & ",L:lblC" & i
+    Next i
+    ds = ds & ",T:lstDong,L:lblLuuY,K:chkOK,B:cmdXoa,B:cmdHuy"
+    t = "Private Sub chkOK_Click()" & vbCrLf
+    t = t & "    cmdXoa.Enabled = (chkOK.Value = True)" & vbCrLf
+    t = t & "End Sub" & vbCrLf & vbCrLf
+    t = t & "Private Sub cmdXoa_Click()" & vbCrLf
+    t = t & "    If chkOK.Value = True Then Me.Tag = ""XOA"" Else Me.Tag = """"" & vbCrLf
+    t = t & "    Me.Hide" & vbCrLf
+    t = t & "End Sub" & vbCrLf & vbCrLf
+    t = t & "Private Sub cmdHuy_Click()" & vbCrLf
+    t = t & "    Me.Tag = """"" & vbCrLf
+    t = t & "    Me.Hide" & vbCrLf
+    t = t & "End Sub" & vbCrLf & vbCrLf
+    t = t & "Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)" & vbCrLf
+    t = t & "    If CloseMode = 0 Then" & vbCrLf
+    t = t & "        Cancel = True" & vbCrLf
+    t = t & "        Me.Tag = """"" & vbCrLf
+    t = t & "        Me.Hide" & vbCrLf
+    t = t & "    End If" & vbCrLf
+    t = t & "End Sub" & vbCrLf
+    TaoFormXoa = TaoFormChung("frmXoa", ds, t)
 End Function
 
 ' dat vi tri, chu, mau luc hien form (chay luc nao cung duoc, khong can quyen dac biet)
@@ -345,13 +390,13 @@ End Sub
 Private Function DungForm(ws As Worksheet, ByRef kq As String) As Boolean
     Dim f As Object
     DungForm = False
-    Set f = MoForm()
+    Set f = MoForm("frmLoc")
     If f Is Nothing Then
         If Not TaoFormLoc() Then
             BaoCanBatQuyen
             Exit Function
         End If
-        Set f = MoForm()
+        Set f = MoForm("frmLoc")
         If f Is Nothing Then
             BaoCanBatQuyen
             Exit Function
@@ -363,6 +408,121 @@ Private Function DungForm(ws As Worksheet, ByRef kq As String) As Boolean
     kq = CStr(f.Tag)
     Unload f
     DungForm = True
+End Function
+
+' dat giao dien form xoa (vi tri, chu, mau, do du lieu vao danh sach)
+Private Sub DatGiaoDienXoa(f As Object, ws As Worksheet, ByVal dsHang As Collection)
+    Dim i As Long, k As Long, r As Long, dw As Single, dh As Single, x As Single
+    Dim rong As Variant, tieuDeCot As Variant
+    On Error Resume Next
+    dw = f.Width - f.InsideWidth
+    dh = f.Height - f.InsideHeight
+    f.Caption = "XÁC NHẬN XÓA DÒNG HOÀN THÀNH"
+    f.BackColor = RGB(255, 255, 255)
+    f.Width = 560 + dw
+    f.Height = 412 + dh
+    f.StartUpPosition = 1
+    With f.Controls("lblNen")
+        .Left = 0: .Top = 0: .Width = 560: .Height = 52
+        .BackStyle = 1: .BackColor = RGB(192, 57, 43): .Caption = ""
+    End With
+    With f.Controls("lblTieuDe")
+        .Left = 0: .Top = 10: .Width = 560: .Height = 34
+        .BackStyle = 0: .ForeColor = RGB(255, 255, 255): .TextAlign = 2
+        .Font.Name = "Times New Roman": .Font.Size = 22: .Font.Bold = True
+        .Caption = "XÓA DÒNG HOÀN THÀNH"
+    End With
+    With f.Controls("lblCanhBao")
+        .Left = 20: .Top = 60: .Width = 520: .Height = 24
+        .BackStyle = 0: .ForeColor = RGB(192, 57, 43): .TextAlign = 1
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Caption = "SẼ XÓA " & dsHang.Count & " DÒNG ĐÃ HOÀN THÀNH:"
+    End With
+    rong = Array(40, 85, 150, 150, 80)
+    tieuDeCot = Array(TenCot(ws, 1), TenCot(ws, COT_NGAY), TenCot(ws, COT_NGAY + 1), TenCot(ws, COT_NGAY + 2), TenCot(ws, COT_HOAN_THANH))
+    x = 20
+    For i = 1 To 5
+        With f.Controls("lblC" & i)
+            .Left = x: .Top = 88: .Width = rong(i - 1): .Height = 22
+            .BackStyle = 1: .BackColor = RGB(31, 56, 100): .ForeColor = RGB(255, 255, 255)
+            .TextAlign = 2
+            .Font.Name = "Times New Roman": .Font.Size = 13: .Font.Bold = True
+            .Caption = tieuDeCot(i - 1)
+        End With
+        x = x + rong(i - 1)
+    Next i
+    With f.Controls("lstDong")
+        .Left = 20: .Top = 110: .Width = 520: .Height = 150
+        .Font.Name = "Times New Roman": .Font.Size = 14
+        .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
+        .ColumnCount = 5
+        .ColumnWidths = "40;85;150;150;80"
+        .Clear
+        For k = 1 To dsHang.Count
+            r = dsHang(k)
+            .AddItem CStr(ws.Cells(r, 1).Value)
+            If IsDate(ws.Cells(r, COT_NGAY).Value) Then
+                .List(k - 1, 1) = Format$(ws.Cells(r, COT_NGAY).Value, "dd/mm/yyyy")
+            Else
+                .List(k - 1, 1) = CStr(ws.Cells(r, COT_NGAY).Value)
+            End If
+            .List(k - 1, 2) = CStr(ws.Cells(r, COT_NGAY + 1).Value)
+            .List(k - 1, 3) = CStr(ws.Cells(r, COT_NGAY + 2).Value)
+            .List(k - 1, 4) = CStr(ws.Cells(r, COT_HOAN_THANH).Value)
+        Next k
+    End With
+    With f.Controls("lblLuuY")
+        .Left = 20: .Top = 268: .Width = 520: .Height = 60
+        .BackStyle = 1: .BackColor = RGB(255, 243, 205): .ForeColor = RGB(102, 77, 3)
+        .TextAlign = 1: .BorderStyle = 1: .BorderColor = RGB(255, 193, 7)
+        .Font.Name = "Times New Roman": .Font.Size = 13
+        .Caption = "LƯU Ý:  dữ liệu các dòng này sẽ MẤT khỏi bảng." & vbCrLf & _
+                   "•  Các dòng còn lại dồn lên cho liền nhau." & vbCrLf & _
+                   "•  Trước khi xóa, máy tự lưu 1 bản sao lưu file."
+    End With
+    With f.Controls("chkOK")
+        .Left = 20: .Top = 336: .Width = 520: .Height = 24
+        .BackStyle = 0: .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
+        .Font.Name = "Times New Roman": .Font.Size = 15: .Font.Bold = True
+        .Caption = "Tôi đã xem danh sách và đồng ý xóa"
+        .Value = False
+    End With
+    With f.Controls("cmdXoa")
+        .Left = 20: .Top = 366: .Width = 250: .Height = 40
+        .BackColor = RGB(192, 57, 43): .ForeColor = RGB(255, 255, 255)
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Caption = "XÓA": .Enabled = False
+    End With
+    With f.Controls("cmdHuy")
+        .Left = 290: .Top = 366: .Width = 250: .Height = 40
+        .BackColor = RGB(108, 117, 125): .ForeColor = RGB(255, 255, 255)
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Caption = "HỦY": .Default = True: .Cancel = True
+    End With
+End Sub
+
+' hien form xoa. Tra ve True neu form hien duoc (kq = "XOA" hoac "" khi huy)
+Private Function DungFormXoa(ws As Worksheet, ByVal dsHang As Collection, ByRef kq As String) As Boolean
+    Dim f As Object
+    DungFormXoa = False
+    Set f = MoForm("frmXoa")
+    If f Is Nothing Then
+        If Not TaoFormXoa() Then
+            BaoCanBatQuyen
+            Exit Function
+        End If
+        Set f = MoForm("frmXoa")
+        If f Is Nothing Then
+            BaoCanBatQuyen
+            Exit Function
+        End If
+    End If
+    DatGiaoDienXoa f, ws, dsHang
+    f.Tag = ""
+    f.Show
+    kq = CStr(f.Tag)
+    Unload f
+    DungFormXoa = True
 End Function
 
 ' hoi cach loc: uu tien Form, khong duoc thi dung hop nhap so
@@ -455,34 +615,45 @@ End Sub
 
 Public Sub NutXoaHoanThanh()
     Dim ws As Worksheet, daMo As Boolean, coKhoa As Boolean, t As String
-    Dim r As Long, n As Long, dem As Long, tenBanSao As String, daXoa As Long
-    Dim dong As String
+    Dim r As Long, n As Long, k As Long, tenBanSao As String, daXoa As Long
+    Dim dong As String, kq As String, daHoi As Boolean, dsHang As Collection
     On Error GoTo Loi
     Set ws = LaySheet()
-    ' dem va liet ke cac dong Hoan Thanh (khong doi gi o buoc nay)
+    Set dsHang = New Collection
+    ' liet ke cac dong Hoan Thanh (khong doi gi o buoc nay)
     For r = HANG_DAU To HANG_CUOI
-        If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then
-            n = n + 1
-            If n <= 8 Then
-                dong = n & ")  "
-                If IsDate(ws.Cells(r, COT_NGAY).Value) Then dong = dong & Format$(ws.Cells(r, COT_NGAY).Value, "dd/mm") & "  |  "
-                dong = dong & ws.Cells(r, COT_NGAY + 1).Value & "  |  " & ws.Cells(r, COT_NGAY + 2).Value
-                t = t & "     " & Left$(dong, 55) & vbCrLf
-            End If
-        End If
+        If CoSo(ws.Cells(r, COT_HOAN_THANH).Value) Then dsHang.Add r
     Next r
+    n = dsHang.Count
     If n = 0 Then
         Hop "KHÔNG CÓ DÒNG NÀO HOÀN THÀNH." & vbCrLf & vbCrLf & _
                "(Cột " & TenCot(ws, COT_HOAN_THANH) & " chưa có số nào.)", vbInformation, "KHÔNG CÓ GÌ ĐỂ XÓA"
         Exit Sub
     End If
-    If n > 8 Then t = t & "     ... và " & (n - 8) & " dòng nữa" & vbCrLf
-    t = "SẼ XÓA " & n & " DÒNG ĐÃ HOÀN THÀNH:" & vbCrLf & vbCrLf & t & vbCrLf
-    t = t & "Dữ liệu các dòng này sẽ MẤT khỏi bảng." & vbCrLf
-    t = t & "Các dòng còn lại dồn lên cho liền nhau." & vbCrLf
-    t = t & "Trước khi xóa, máy tự lưu 1 bản sao lưu file." & vbCrLf & vbCrLf
-    t = t & "Bấm  Yes  =  XÓA" & vbCrLf & "Bấm  No   =  HỦY, không xóa gì"
-    If Hop(t, vbYesNo + vbExclamation + vbDefaultButton2, "XÁC NHẬN XÓA DÒNG HOÀN THÀNH") <> vbYes Then Exit Sub
+    ' uu tien Form dep; khong duoc thi dung hop Yes/No
+    If Not mTuTraLoi Then
+        If DungFormXoa(ws, dsHang, kq) Then
+            If kq <> "XOA" Then Exit Sub
+            daHoi = True
+        End If
+    End If
+    If Not daHoi Then
+        For k = 1 To dsHang.Count
+            If k > 8 Then Exit For
+            r = dsHang(k)
+            dong = k & ")  "
+            If IsDate(ws.Cells(r, COT_NGAY).Value) Then dong = dong & Format$(ws.Cells(r, COT_NGAY).Value, "dd/mm") & "  |  "
+            dong = dong & ws.Cells(r, COT_NGAY + 1).Value & "  |  " & ws.Cells(r, COT_NGAY + 2).Value
+            t = t & "     " & Left$(dong, 55) & vbCrLf
+        Next k
+        If n > 8 Then t = t & "     ... và " & (n - 8) & " dòng nữa" & vbCrLf
+        t = "SẼ XÓA " & n & " DÒNG ĐÃ HOÀN THÀNH:" & vbCrLf & vbCrLf & t & vbCrLf
+        t = t & "Dữ liệu các dòng này sẽ MẤT khỏi bảng." & vbCrLf
+        t = t & "Các dòng còn lại dồn lên cho liền nhau." & vbCrLf
+        t = t & "Trước khi xóa, máy tự lưu 1 bản sao lưu file." & vbCrLf & vbCrLf
+        t = t & "Bấm  Yes  =  XÓA" & vbCrLf & "Bấm  No   =  HỦY, không xóa gì"
+        If Hop(t, vbYesNo + vbExclamation + vbDefaultButton2, "XÁC NHẬN XÓA DÒNG HOÀN THÀNH") <> vbYes Then Exit Sub
+    End If
     If Not TaoBanSao(tenBanSao) Then
         Hop "KHÔNG LƯU ĐƯỢC BẢN SAO LƯU." & vbCrLf & vbCrLf & "ĐÃ HỦY - CHƯA XÓA GÌ." & vbCrLf & _
                "(File phải được lưu ở 1 thư mục trước.)", vbCritical, "KHÔNG XÓA"
