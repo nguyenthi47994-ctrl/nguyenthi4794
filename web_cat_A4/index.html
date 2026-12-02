@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cắt A4 - In trắng đen</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">A4</span>
+      <div>
+        <div class="brand-name">Cắt A4 · In trắng đen</div>
+        <div class="brand-sub">Chạy ngay trên máy này, không cần mạng</div>
+      </div>
+    </div>
+    <ol class="steps">
+      <li class="step" id="step1"><b>1</b><span>Thêm hình</span></li>
+      <li class="step" id="step2"><b>2</b><span>Kiểm tra trang</span></li>
+      <li class="step disabled" id="step3" title="Sẽ có ở bản v1.2"><b>3</b><span>In / Lưu PDF</span><em>sắp có</em></li>
+    </ol>
+    <div class="top-actions">
+      <button id="btnLog" class="btn btn-ghost" title="Tải file log.txt để gửi khi báo lỗi">Tải log.txt</button>
+      <span class="version" id="version">v1.0</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Màn hình bắt đầu -->
+    <section id="screenEmpty" class="empty">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Thêm hình">
+        <div class="dz-icon">＋</div>
+        <div class="dz-title">Kéo hình vào đây</div>
+        <div class="dz-sub">Kéo cả nhóm hình thả vào đây, hoặc bấm nút bên dưới</div>
+        <div class="dz-actions">
+          <button class="btn btn-primary btn-big" id="btnChoose" type="button">Chọn nhiều hình</button>
+        </div>
+        <div class="dz-or">hoặc mở hình trong Zalo, bấm Sao chép rồi nhấn <kbd>Ctrl</kbd> + <kbd>V</kbd> ở đây</div>
+      </div>
+      <p class="empty-note">Hình gốc không bao giờ bị sửa. Web chỉ đọc hình, cắt, làm thẳng và báo cho Thi biết trang nào mờ.</p>
+    </section>
+
+    <!-- Màn hình làm việc -->
+    <section id="screenWork" class="work" hidden>
+      <aside class="side">
+        <div class="side-actions">
+          <button id="btnAdd" class="btn btn-primary" type="button">＋ Thêm hình</button>
+        </div>
+        <div id="progress" class="progress" hidden>
+          <div class="progress-text" id="progressText">Đang xử lý…</div>
+          <div class="bar"><i id="progressBar"></i></div>
+        </div>
+        <div class="side-head">
+          <div id="countText" class="count-text"></div>
+          <div id="summaryText" class="summary-text"></div>
+        </div>
+        <div id="list" class="list" aria-label="Danh sách trang"></div>
+      </aside>
+
+      <section class="stage">
+        <div class="toolbar">
+          <button id="btnPrev" class="btn btn-icon" type="button" title="Trang trước (mũi tên ←)">◀</button>
+          <div id="pageTitle" class="page-title">—</div>
+          <button id="btnNext" class="btn btn-icon" type="button" title="Trang sau (mũi tên →)">▶</button>
+          <span class="sep"></span>
+          <button id="btnRedetect" class="btn" type="button" title="Thử cách tìm trang khác khi tự cắt bị sai">Cắt tự động lại</button>
+          <button id="btnReset" class="btn" type="button" title="Trả 4 góc về lúc web tự cắt lần đầu">Về góc ban đầu</button>
+          <span class="sep"></span>
+          <button id="btnZoomOut" class="btn btn-icon" type="button" title="Thu nhỏ ảnh gốc">−</button>
+          <button id="btnFit" class="btn" type="button" title="Vừa khung (hoặc bấm đúp vào ảnh)">Vừa khung</button>
+          <button id="btnZoomIn" class="btn btn-icon" type="button" title="Phóng to ảnh gốc">＋</button>
+          <span class="grow"></span>
+          <button id="btnDelete" class="btn btn-danger" type="button" title="Xóa trang đang xem (phím Delete)">Xóa trang</button>
+        </div>
+
+        <div class="panes">
+          <div class="pane pane-editor">
+            <div class="pane-title"><b>Hình gốc</b> — kéo 4 chấm cho vừa tờ giấy</div>
+            <div class="pane-body"><canvas id="editorCanvas"></canvas><div id="busy" class="busy" hidden>Đang mở hình…</div></div>
+          </div>
+          <div class="pane pane-result">
+            <div class="pane-title"><b>Trang sau khi cắt</b> <span class="muted">(xem thử, chưa chỉnh trắng đen)</span><span id="cutBadge" class="chip alert big" hidden>TRANG CỤT</span></div>
+            <div class="pane-body result"><canvas id="resultCanvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="info" id="info"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="hintbar">
+    <span><kbd>Ctrl</kbd>+<kbd>V</kbd> dán hình</span>
+    <span><kbd>←</kbd> <kbd>→</kbd> đổi trang</span>
+    <span><kbd>Delete</kbd> xóa trang</span>
+    <span>Lăn chuột trên hình gốc: phóng to · Bấm đúp: vừa khung</span>
+    <span class="grow"></span>
+    <span class="version-foot" id="versionFoot">v1.0</span>
+  </footer>
+
+  <div id="dropOverlay" class="drop-overlay" hidden><div>Thả hình vào đây để thêm</div></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn" type="button">Quay lại</button>
+        <button id="modalOk" class="btn btn-danger" type="button">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+  <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+  <script src="js/config.js"></script>
+  <script src="js/logger.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/warp.js"></script>
+  <script src="js/quality.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/loader.js"></script>
+  <script src="js/crop-editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
