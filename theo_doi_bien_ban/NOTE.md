@@ -8,7 +8,7 @@
 
 ## Đã làm trong v1.3
 1. Thêm 3 nút (hình chữ nhật bo góc, cùng cỡ, chữ trắng đậm, xếp hàng ngang ở dòng 3 – dòng 3 cao 40,5):
-   - **LỌC DỮ LIỆU** (xanh dương): hộp nhập số 1–6 → 1 = chưa hoàn thành, 2–6 = lọc theo từng cột tình trạng.
+   - **LỌC DỮ LIỆU** (xanh dương): hộp nhập số 1–6 theo thứ tự cột: 1 Đưa ký, 2 Chưa Fast, 3 KH chưa ký, 4 BB chưa có chữ ký, 5 Hoàn Thành, 6 = CHƯA HOÀN THÀNH (đổi số theo ý Thi, 02/12/2026).
    - **BỎ LỌC & SẮP XẾP** (xanh lục): hỏi Yes/No → bỏ hết lọc, xếp theo Ngày cũ → mới (cùng ngày giữ thứ tự đã gõ). Không xóa số liệu.
    - **XÓA DÒNG HOÀN THÀNH** (đỏ): liệt kê dòng sẽ xóa, hỏi Yes/No (mặc định No) → tự lưu bản sao vào thư mục `Sao_luu` cạnh file → xóa B:J các dòng có số ở cột Hoàn Thành → dồn dòng lên liền nhau.
 2. Sheet "Theo dõi biên bản" vẫn KHÓA nhưng **không có mật khẩu** (Thi chọn A1 ngày 02/12/2026; mật khẩu cũ đã bỏ). Macro tự mở khóa rồi khóa lại, không hỏi gì. Muốn đặt lại mật khẩu: Review → Protect Sheet (khi đó macro sẽ hỏi mật khẩu 1 lần mỗi lần mở file).

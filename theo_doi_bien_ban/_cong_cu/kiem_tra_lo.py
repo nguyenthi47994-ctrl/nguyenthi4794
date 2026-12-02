@@ -138,10 +138,10 @@ def chay_file_that(desk):
     d = mo(desk, f)
     ten = "FILE THAT"
     kiem(f"[{ten}] Sheet dang khoa luc mo", goi(d, "T_KhoaSheet") is True)
-    goi(d, "T_Bat", 6, "6", "", False); goi(d, "NutLoc")
+    goi(d, "T_Bat", 6, "5", "", False); goi(d, "NutLoc")
     nk = goi(d, "T_NhatKy")
     hien = [r for r in range(8, 21) if r not in an_ds(d)]
-    kiem(f"[{ten}] Loc 6: khong hoi mat khau, chi hien dong 10,11", "MẬT KHẨU" not in nk and hien == [10, 11], (hien, nk[:100]))
+    kiem(f"[{ten}] Loc 5 (Hoan Thanh): khong hoi mat khau, chi hien dong 10,11", "MẬT KHẨU" not in nk and hien == [10, 11], (hien, nk[:100]))
     goi(d, "T_Bat", 6, "", "", False); goi(d, "NutBoLocSapXep")
     kiem(f"[{ten}] Bo loc: hien het, khong hoi mat khau", an_ds(d) == [] and "NHẬP MẬT KHẨU" not in goi(d, "T_NhatKy"))
     ds0 = danh_sach_khach(d, 8, 25)
@@ -167,16 +167,16 @@ def chay(desk):
         T_BAT = lambda dap_an=6, chu="", mkcache=mk or "", co=bool(mk): goi(d, "T_Bat", dap_an, chu, mkcache, co)
 
         # --- Loc
-        T_BAT(chu="6"); goi(d, "NutLoc")
+        T_BAT(chu="5"); goi(d, "NutLoc")
         hien = [r for r in range(8, 21) if r not in an_ds(d)]
-        kiem(f"[{ten}] Loc 6 (Hoan Thanh): chi hien dong 10,12,14", hien == [10, 12, 14], hien)
+        kiem(f"[{ten}] Loc 5 (Hoan Thanh): chi hien dong 10,12,14", hien == [10, 12, 14], hien)
         kiem(f"[{ten}] Loc xong sheet khoa lai dung nhu cu", goi(d, "T_KhoaSheet") == bool(mk))
-        T_BAT(chu="1"); goi(d, "NutLoc")
+        T_BAT(chu="6"); goi(d, "NutLoc")
         an = an_ds(d)
-        kiem(f"[{ten}] Loc 1 (Chua hoan thanh): an dong 10,12,14", [r for r in an if r < 30] == [10, 12, 14], an[:10])
-        T_BAT(chu="2"); goi(d, "NutLoc")
+        kiem(f"[{ten}] Loc 6 (Chua hoan thanh): an dong 10,12,14", [r for r in an if r < 30] == [10, 12, 14], an[:10])
+        T_BAT(chu="1"); goi(d, "NutLoc")
         hien = [r for r in range(8, 21) if r not in an_ds(d)]
-        kiem(f"[{ten}] Loc 2 (Dua ky): hien 8,9,10,14", hien == [8, 9, 10, 14], hien)
+        kiem(f"[{ten}] Loc 1 (Dua ky): hien 8,9,10,14", hien == [8, 9, 10, 14], hien)
         T_BAT(chu="9"); goi(d, "NutLoc")
         hien = [r for r in range(8, 21) if r not in an_ds(d)]
         kiem(f"[{ten}] Go 9 -> bao loi, giu nguyen loc cu", hien == [8, 9, 10, 14] and "GÕ SAI" in goi(d, "T_NhatKy"))

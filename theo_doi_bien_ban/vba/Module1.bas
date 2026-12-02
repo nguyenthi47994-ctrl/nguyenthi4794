@@ -175,15 +175,15 @@ Public Sub SapXepCore(ws As Worksheet)
         Key1:=ws.Cells(HANG_DAU, COT_NGAY), Order1:=xlAscending, Header:=xlNo
 End Sub
 
-' kieu 1 = chua hoan thanh ; kieu 2..6 = cot tinh trang (Dua ky ... Hoan Thanh) co so
+' kieu 1..5 = cot tinh trang co so (1 Dua ky, 2 Chua Fast, 3 KH chua ky, 4 BB chua co chu ky, 5 Hoan Thanh) ; kieu 6 = chua hoan thanh
 Public Sub LocCore(ws As Worksheet, ByVal kieu As Long)
     Dim rg As Range
     Set rg = ws.Range(ws.Cells(HANG_TIEU_DE, 1), ws.Cells(HANG_CUOI, COT_CUOI))
     BoLocCore ws
-    If kieu = 1 Then
+    If kieu = 6 Then
         rg.AutoFilter Field:=COT_HOAN_THANH, Criteria1:="=", Operator:=xlOr, Criteria2:="=0"
     Else
-        rg.AutoFilter Field:=COT_DAU_TT + kieu - 2, Criteria1:=">0"
+        rg.AutoFilter Field:=COT_DAU_TT + kieu - 1, Criteria1:=">0"
     End If
 End Sub
 
@@ -317,13 +317,13 @@ Private Sub DatGiaoDienLoc(f As Object, ws As Worksheet)
             .Left = 28: .Top = 98 + (i - 1) * 34: .Width = 330: .Height = 28
             .BackStyle = 0: .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
             .Font.Name = "Times New Roman": .Font.Size = 15
-            If i = 1 Then
+            If i = 6 Then
                 .Caption = "CHƯA HOÀN THÀNH  (việc còn phải xử lý)"
                 .Font.Bold = True
-                .Value = True
-            Else
-                .Caption = TenCot(ws, COT_DAU_TT + i - 2)
                 .Value = False
+            Else
+                .Caption = TenCot(ws, COT_DAU_TT + i - 1)
+                .Value = (i = 1)
             End If
         End With
     Next i
@@ -372,10 +372,10 @@ Private Function HoiLoc(ws As Worksheet) As String
         If DungForm(ws, kq) Then HoiLoc = kq: Exit Function
     End If
     t = "Gõ 1 con số rồi bấm OK:" & vbCrLf
-    t = t & "1 = CHƯA HOÀN THÀNH" & vbCrLf
     For c = COT_DAU_TT To COT_HOAN_THANH
-        t = t & (c - COT_DAU_TT + 2) & " = " & TenCot(ws, c) & vbCrLf
+        t = t & (c - COT_DAU_TT + 1) & " = " & TenCot(ws, c) & vbCrLf
     Next c
+    t = t & "6 = CHƯA HOÀN THÀNH" & vbCrLf
     HoiLoc = Hoi(t, "LỌC DỮ LIỆU", "1")
 End Function
 
@@ -404,10 +404,10 @@ Public Sub NutLoc()
     Application.ScreenUpdating = False
     LocCore ws, k
     n = DemDong(ws, True)
-    If k = 1 Then
+    If k = 6 Then
         ten = "CHƯA HOÀN THÀNH"
     Else
-        ten = TenCot(ws, COT_DAU_TT + k - 2)
+        ten = TenCot(ws, COT_DAU_TT + k - 1)
     End If
     Application.ScreenUpdating = True
     Hop "ĐÃ LỌC:  " & ten & vbCrLf & vbCrLf & "Đang hiện " & n & " dòng." & vbCrLf & vbCrLf & _
