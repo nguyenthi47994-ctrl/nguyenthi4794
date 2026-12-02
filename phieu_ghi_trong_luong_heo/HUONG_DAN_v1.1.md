@@ -35,3 +35,12 @@ Tick vào **"Trust access to the VBA project object model"**, bấm OK, OK.
 
 ## Cách cũ (nhập tay 9 bước)
 Dùng 5 file còn lại trong `vba_v1.1/` (modPhieu.bas, frmChonLoai.frm, frmCanhBao.frm và 2 file .txt dán vào ThisWorkbook / Sheet1). Chỉ dùng khi cách tự cài lỗi.
+
+---
+# CẬP NHẬT v1.1a: file nhân bản ra được mở khóa hoàn toàn
+(File mẫu vẫn khóa, mật khẩu TOTS.) Làm trên file mẫu đã cài v1.1:
+1. Mở file mẫu, bấm Enable Content. Bấm **Alt + F11**.
+2. Cột trái: chuột phải module **TuCaiDat** cũ > *Remove TuCaiDat* > chọn **No**.
+3. *File > Import File...* > chọn **TuCaiDat.bas** mới (bản v1.1a).
+4. **Alt + F8** > **TuCaiDat** > Run > Yes. Báo xong thì **Ctrl + S**, đóng Excel.
+5. Thử: mở file mẫu, chọn loại hàng. File ra phải sửa được công thức và thêm/xóa sheet.

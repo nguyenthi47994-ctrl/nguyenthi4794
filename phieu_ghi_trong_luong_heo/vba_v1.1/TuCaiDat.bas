@@ -64,7 +64,7 @@ Public Sub TuCaiDat()
     For i = vbp.VBComponents.Count To 1 Step -1
         Set vbc = vbp.VBComponents(i)
         If vbc.Type = 1 Or vbc.Type = 3 Then
-            If vbc.Name <> "TuCaiDat" Then vbp.VBComponents.Remove vbc
+            If Left(vbc.Name, 8) <> "TuCaiDat" Then vbp.VBComponents.Remove vbc
         End If
     Next i
 
@@ -113,7 +113,7 @@ Private Function S_modPhieu_1() As String
     A s, "' Phien ban: v1.1"
     A s, "' ============================================================"
     A s, ""
-    A s, "Public Const PHIEN_BAN As String = ""v1.1"""
+    A s, "Public Const PHIEN_BAN As String = ""v1.1a"""
     A s, "Private Const MAT_KHAU As String = ""TOTS"""
     A s, "Private Const TEN_FLAG As String = ""LaFileMau"""
     A s, "Public Const KG_MIN As Double = 20.1"
@@ -211,7 +211,7 @@ Private Function S_modPhieu_2() As String
     A s, "    Dim ngayDem As Date, ngayRang As Date"
     A s, "    Dim chuoi As String, tenFile As String, duongDan As String, thuMucSL As String"
     A s, "    Dim ws As Worksheet, cuJ1 As Variant"
-    A s, "    Dim daKhoa As Boolean, daLuu As Boolean, coFlag As Boolean, dangSua As Boolean"
+    A s, "    Dim daKhoa As Boolean, daKhoaWb As Boolean, daLuu As Boolean, coFlag As Boolean, dangSua As Boolean"
     A s, "    Dim wb As Workbook, wbMoi As Workbook"
     A s, "    Dim fso As Object"
     A s, "    Dim loiSo As Long, loiMo As String"
@@ -266,9 +266,11 @@ Private Function S_modPhieu_3() As String
     A s, "    daLuu = ThisWorkbook.Saved"
     A s, "    coFlag = LaFileMau()"
     A s, "    daKhoa = ws.ProtectContents"
+    A s, "    daKhoaWb = ThisWorkbook.ProtectStructure"
     A s, "    cuJ1 = ws.Range(""J1"").Value"
     A s, "    dangSua = True"
     A s, "    If daKhoa Then ws.Unprotect MAT_KHAU"
+    A s, "    If daKhoaWb Then ThisWorkbook.Unprotect MAT_KHAU"
     A s, "    ws.Range(""J1"").Value = chuoi"
     A s, "    If coFlag Then ThisWorkbook.Names(TEN_FLAG).Delete"
     A s, ""
@@ -277,32 +279,40 @@ Private Function S_modPhieu_3() As String
     A s, "    If coFlag Then ThisWorkbook.Names.Add Name:=TEN_FLAG, RefersTo:=""=TRUE"", Visible:=False"
     A s, "    ws.Range(""J1"").Value = cuJ1"
     A s, "    If daKhoa Then ws.Protect MAT_KHAU"
+    A s, "    If daKhoaWb Then ThisWorkbook.Protect MAT_KHAU, True, False"
     A s, "    ThisWorkbook.Saved = daLuu"
     A s, "    dangSua = False"
     A s, ""
     A s, "    ' 6. Mo file moi, dong file mau (neu file mau chua bi sua)"
     A s, "    Set wbMoi = Workbooks.Open(duongDan)"
     A s, "    wbMoi.Activate"
+    A s, "    ' File moi: mo khoa hoan toan (sheet + cau truc) de sua thoai mai"
+    A s, "    On Error Resume Next"
+    A s, "    wbMoi.Worksheets(1).Unprotect MAT_KHAU"
+    A s, "    wbMoi.Unprotect MAT_KHAU"
+    A s, "    wbMoi.Save"
+    A s, "    On Error GoTo Loi"
     A s, "    GhiLog ""Tao phieu: "" & tenFile"
     A s, "    If coFlag And daLuu Then ThisWorkbook.Close SaveChanges:=False"
     A s, "    Exit Sub"
     A s, ""
     A s, "Loi:"
     A s, "    loiSo = Err.Number"
+    S_modPhieu_3 = s
+End Function
+
+Private Function S_modPhieu_4() As String
+    Dim s As String
     A s, "    loiMo = Err.Description"
     A s, "    If dangSua Then"
     A s, "        On Error Resume Next"
     A s, "        If coFlag Then ThisWorkbook.Names.Add Name:=TEN_FLAG, RefersTo:=""=TRUE"", Visible:=False"
     A s, "        ws.Range(""J1"").Value = cuJ1"
     A s, "        If daKhoa Then ws.Protect MAT_KHAU"
+    A s, "        If daKhoaWb Then ThisWorkbook.Protect MAT_KHAU, True, False"
     A s, "        ThisWorkbook.Saved = daLuu"
     A s, "    End If"
     A s, "    GhiLog ""LOI TaoPhieuMoi "" & loiSo & "": "" & loiMo"
-    S_modPhieu_3 = s
-End Function
-
-Private Function S_modPhieu_4() As String
-    Dim s As String
     A s, "    ThongBao ""L"" & ChrW(7894) & ""I T"" & ChrW(7840) & ""O FILE"", ""Kh"" & ChrW(244) & ""ng t"" & ChrW(7841) & ""o "" & ChrW(273) & ChrW(432) & ChrW(7907) & ""c file m"" & ChrW(7899) & ""i."" & vbCrLf & _"
     A s, "        ""Ki"" & ChrW(7875) & ""m tra "" & ChrW(273) & ChrW(432) & ChrW(7901) & ""ng d"" & ChrW(7851) & ""n / quy"" & ChrW(7873) & ""n ghi v"" & ChrW(224) & ""o th"" & ChrW(432) & "" m"" & ChrW(7909) & ""c:"" & vbCrLf & duongDan & vbCrLf & vbCrLf & _"
     A s, "        ""("" & loiSo & "": "" & loiMo & "")"", MauLoi()"

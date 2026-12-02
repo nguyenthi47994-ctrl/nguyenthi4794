@@ -5,7 +5,7 @@ Option Explicit
 ' Phien ban: v1.1
 ' ============================================================
 
-Public Const PHIEN_BAN As String = "v1.1"
+Public Const PHIEN_BAN As String = "v1.1a"
 Private Const MAT_KHAU As String = "TOTS"
 Private Const TEN_FLAG As String = "LaFileMau"
 Public Const KG_MIN As Double = 20.1
@@ -98,7 +98,7 @@ Public Sub TaoPhieuMoi()
     Dim ngayDem As Date, ngayRang As Date
     Dim chuoi As String, tenFile As String, duongDan As String, thuMucSL As String
     Dim ws As Worksheet, cuJ1 As Variant
-    Dim daKhoa As Boolean, daLuu As Boolean, coFlag As Boolean, dangSua As Boolean
+    Dim daKhoa As Boolean, daKhoaWb As Boolean, daLuu As Boolean, coFlag As Boolean, dangSua As Boolean
     Dim wb As Workbook, wbMoi As Workbook
     Dim fso As Object
     Dim loiSo As Long, loiMo As String
@@ -148,9 +148,11 @@ Public Sub TaoPhieuMoi()
     daLuu = ThisWorkbook.Saved
     coFlag = LaFileMau()
     daKhoa = ws.ProtectContents
+    daKhoaWb = ThisWorkbook.ProtectStructure
     cuJ1 = ws.Range("J1").Value
     dangSua = True
     If daKhoa Then ws.Unprotect MAT_KHAU
+    If daKhoaWb Then ThisWorkbook.Unprotect MAT_KHAU
     ws.Range("J1").Value = chuoi
     If coFlag Then ThisWorkbook.Names(TEN_FLAG).Delete
 
@@ -159,12 +161,19 @@ Public Sub TaoPhieuMoi()
     If coFlag Then ThisWorkbook.Names.Add Name:=TEN_FLAG, RefersTo:="=TRUE", Visible:=False
     ws.Range("J1").Value = cuJ1
     If daKhoa Then ws.Protect MAT_KHAU
+    If daKhoaWb Then ThisWorkbook.Protect MAT_KHAU, True, False
     ThisWorkbook.Saved = daLuu
     dangSua = False
 
     ' 6. Mo file moi, dong file mau (neu file mau chua bi sua)
     Set wbMoi = Workbooks.Open(duongDan)
     wbMoi.Activate
+    ' File moi: mo khoa hoan toan (sheet + cau truc) de sua thoai mai
+    On Error Resume Next
+    wbMoi.Worksheets(1).Unprotect MAT_KHAU
+    wbMoi.Unprotect MAT_KHAU
+    wbMoi.Save
+    On Error GoTo Loi
     GhiLog "Tao phieu: " & tenFile
     If coFlag And daLuu Then ThisWorkbook.Close SaveChanges:=False
     Exit Sub
@@ -177,6 +186,7 @@ Loi:
         If coFlag Then ThisWorkbook.Names.Add Name:=TEN_FLAG, RefersTo:="=TRUE", Visible:=False
         ws.Range("J1").Value = cuJ1
         If daKhoa Then ws.Protect MAT_KHAU
+        If daKhoaWb Then ThisWorkbook.Protect MAT_KHAU, True, False
         ThisWorkbook.Saved = daLuu
     End If
     GhiLog "LOI TaoPhieuMoi " & loiSo & ": " & loiMo
