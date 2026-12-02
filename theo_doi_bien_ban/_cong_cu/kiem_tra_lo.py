@@ -130,7 +130,31 @@ def an_ds(d):
     return [int(x) for x in s.split(",") if x]
 
 
+def chay_file_that(desk):
+    """Mo dung file giao cho Thi (khoa sheet, khong mat khau) va chay 3 nut."""
+    print("\n=== FILE THAT (khoa sheet, KHONG mat khau) ===")
+    f = os.path.join(TMP, "file_that.xlsm")
+    shutil.copy(SRC, f)
+    d = mo(desk, f)
+    ten = "FILE THAT"
+    kiem(f"[{ten}] Sheet dang khoa luc mo", goi(d, "T_KhoaSheet") is True)
+    goi(d, "T_Bat", 6, "6", "", False); goi(d, "NutLoc")
+    nk = goi(d, "T_NhatKy")
+    hien = [r for r in range(8, 21) if r not in an_ds(d)]
+    kiem(f"[{ten}] Loc 6: khong hoi mat khau, chi hien dong 10,11", "MẬT KHẨU" not in nk and hien == [10, 11], (hien, nk[:100]))
+    goi(d, "T_Bat", 6, "", "", False); goi(d, "NutBoLocSapXep")
+    kiem(f"[{ten}] Bo loc: hien het, khong hoi mat khau", an_ds(d) == [] and "NHẬP MẬT KHẨU" not in goi(d, "T_NhatKy"))
+    ds0 = danh_sach_khach(d, 8, 25)
+    goi(d, "T_Bat", 6, "", "", False); goi(d, "NutXoaHoanThanh")
+    ds1 = danh_sach_khach(d, 8, 25)
+    nk = goi(d, "T_NhatKy")
+    kiem(f"[{ten}] Xoa: hop thoai ghi 2 dong, con 8 dong", "SẼ XÓA 2 DÒNG" in nk and len(ds0) == 10 and len(ds1) == 8, (len(ds0), len(ds1), nk[:150]))
+    kiem(f"[{ten}] Sau khi chay sheet van KHOA", goi(d, "T_KhoaSheet") is True)
+    d.close(True)
+
+
 def chay(desk):
+    chay_file_that(desk)
     for mk, ten in (("abc123", "CO MAT KHAU"), (None, "KHONG KHOA")):
         print(f"\n=== Sheet {ten} ===")
         f = os.path.join(TMP, "bien_the.xlsm")

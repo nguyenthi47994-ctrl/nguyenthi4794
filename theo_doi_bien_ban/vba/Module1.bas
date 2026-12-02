@@ -23,6 +23,7 @@ Private mTuTraLoi As Boolean      ' chi dung khi kiem tra tu dong, luc dung that
 Private mDapAn As Long
 Private mDapAnChu As String
 Private mNhatKy As String
+Private mDaBaoForm As Boolean    ' chi nhac bat quyen 1 lan
 
 ' Hop thoai Unicode cua Windows (MsgBox cua VBA chi hien duoc chu theo bang ma Tay Au)
 #If VBA7 Then
@@ -220,6 +221,164 @@ Loi:
     TaoBanSao = False
 End Function
 
+' ---------- FORM LOC (UserForm dung bang code) ----------
+' Form chi tao 1 lan (can Excel cho phep "Trust access to the VBA project object model").
+' Neu chua duoc phep: tam dung hop nhap so, khong loi.
+Private Function MoForm() As Object
+    On Error Resume Next
+    Set MoForm = UserForms.Add("frmLoc")
+    On Error GoTo 0
+End Function
+
+Private Sub BaoCanBatQuyen()
+    If mDaBaoForm Then Exit Sub
+    mDaBaoForm = True
+    Hop "ĐỂ CÓ FORM LỌC ĐẸP, cần bật 1 lần trong Excel:" & vbCrLf & vbCrLf & _
+        "File  >  Options  >  Trust Center  >  Trust Center Settings  >  Macro Settings" & vbCrLf & _
+        "Tick:  Trust access to the VBA project object model  >  OK" & vbCrLf & vbCrLf & _
+        "Lần này tạm dùng hộp nhập số.", vbInformation, "CHƯA TẠO ĐƯỢC FORM"
+End Sub
+
+Private Function TaoFormLoc() As Boolean
+    Dim vbc As Object, d As Object, i As Long, t As String, daThem As Boolean
+    TaoFormLoc = False
+    On Error GoTo Loi
+    Set vbc = ThisWorkbook.VBProject.VBComponents.Add(3)
+    daThem = True
+    vbc.Name = "frmLoc"
+    Set d = vbc.Designer
+    d.Controls.Add "Forms.Label.1", "lblNen", True
+    d.Controls.Add "Forms.Label.1", "lblTieuDe", True
+    d.Controls.Add "Forms.Label.1", "lblHuongDan", True
+    For i = 1 To 6
+        d.Controls.Add "Forms.OptionButton.1", "opt" & i, True
+    Next i
+    d.Controls.Add "Forms.CommandButton.1", "cmdLoc", True
+    d.Controls.Add "Forms.CommandButton.1", "cmdHuy", True
+    t = "Private Sub cmdLoc_Click()" & vbCrLf
+    t = t & "    Dim i As Long" & vbCrLf
+    t = t & "    For i = 1 To 6" & vbCrLf
+    t = t & "        If Me.Controls(""opt"" & i).Value = True Then Me.Tag = CStr(i)" & vbCrLf
+    t = t & "    Next i" & vbCrLf
+    t = t & "    Me.Hide" & vbCrLf
+    t = t & "End Sub" & vbCrLf & vbCrLf
+    t = t & "Private Sub cmdHuy_Click()" & vbCrLf
+    t = t & "    Me.Tag = """"" & vbCrLf
+    t = t & "    Me.Hide" & vbCrLf
+    t = t & "End Sub" & vbCrLf & vbCrLf
+    t = t & "Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)" & vbCrLf
+    t = t & "    If CloseMode = 0 Then" & vbCrLf
+    t = t & "        Cancel = True" & vbCrLf
+    t = t & "        Me.Tag = """"" & vbCrLf
+    t = t & "        Me.Hide" & vbCrLf
+    t = t & "    End If" & vbCrLf
+    t = t & "End Sub" & vbCrLf
+    vbc.CodeModule.AddFromString t
+    TaoFormLoc = True
+    Exit Function
+Loi:
+    GhiLog "TaoFormLoc loi " & Err.Number & ": " & Err.Description
+    If daThem Then
+        On Error Resume Next
+        ThisWorkbook.VBProject.VBComponents.Remove vbc
+    End If
+    TaoFormLoc = False
+End Function
+
+' dat vi tri, chu, mau luc hien form (chay luc nao cung duoc, khong can quyen dac biet)
+Private Sub DatGiaoDienLoc(f As Object, ws As Worksheet)
+    Dim i As Long, dw As Single, dh As Single, ten As String
+    On Error Resume Next
+    dw = f.Width - f.InsideWidth
+    dh = f.Height - f.InsideHeight
+    f.Caption = "LỌC DỮ LIỆU"
+    f.BackColor = RGB(255, 255, 255)
+    f.Width = 380 + dw
+    f.Height = 376 + dh
+    f.StartUpPosition = 1
+    With f.Controls("lblNen")
+        .Left = 0: .Top = 0: .Width = 380: .Height = 58
+        .BackStyle = 1: .BackColor = RGB(31, 56, 100): .Caption = ""
+    End With
+    With f.Controls("lblTieuDe")
+        .Left = 0: .Top = 12: .Width = 380: .Height = 34
+        .BackStyle = 0: .ForeColor = RGB(255, 255, 255): .TextAlign = 2
+        .Font.Name = "Times New Roman": .Font.Size = 22: .Font.Bold = True
+        .Caption = "LỌC DỮ LIỆU"
+    End With
+    With f.Controls("lblHuongDan")
+        .Left = 20: .Top = 68: .Width = 340: .Height = 24
+        .BackStyle = 0: .ForeColor = RGB(89, 89, 89)
+        .Font.Name = "Times New Roman": .Font.Size = 14: .Font.Italic = True
+        .Caption = "Chọn 1 cách lọc, rồi bấm nút LỌC"
+    End With
+    For i = 1 To 6
+        With f.Controls("opt" & i)
+            .Left = 28: .Top = 98 + (i - 1) * 34: .Width = 330: .Height = 28
+            .BackStyle = 0: .BackColor = RGB(255, 255, 255): .ForeColor = RGB(0, 0, 0)
+            .Font.Name = "Times New Roman": .Font.Size = 15
+            If i = 1 Then
+                .Caption = "CHƯA HOÀN THÀNH  (việc còn phải xử lý)"
+                .Font.Bold = True
+                .Value = True
+            Else
+                .Caption = TenCot(ws, COT_DAU_TT + i - 2)
+                .Value = False
+            End If
+        End With
+    Next i
+    With f.Controls("cmdLoc")
+        .Left = 20: .Top = 314: .Width = 165: .Height = 44
+        .BackColor = RGB(31, 111, 178): .ForeColor = RGB(255, 255, 255)
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Caption = "LỌC": .Default = True
+    End With
+    With f.Controls("cmdHuy")
+        .Left = 195: .Top = 314: .Width = 165: .Height = 44
+        .BackColor = RGB(108, 117, 125): .ForeColor = RGB(255, 255, 255)
+        .Font.Name = "Times New Roman": .Font.Size = 16: .Font.Bold = True
+        .Caption = "HỦY": .Cancel = True
+    End With
+End Sub
+
+' hien Form. Tra ve True neu form hien duoc (kq = "1".."6" hoac "" khi huy)
+Private Function DungForm(ws As Worksheet, ByRef kq As String) As Boolean
+    Dim f As Object
+    DungForm = False
+    Set f = MoForm()
+    If f Is Nothing Then
+        If Not TaoFormLoc() Then
+            BaoCanBatQuyen
+            Exit Function
+        End If
+        Set f = MoForm()
+        If f Is Nothing Then
+            BaoCanBatQuyen
+            Exit Function
+        End If
+    End If
+    DatGiaoDienLoc f, ws
+    f.Tag = ""
+    f.Show
+    kq = CStr(f.Tag)
+    Unload f
+    DungForm = True
+End Function
+
+' hoi cach loc: uu tien Form, khong duoc thi dung hop nhap so
+Private Function HoiLoc(ws As Worksheet) As String
+    Dim kq As String, t As String, c As Long
+    If Not mTuTraLoi Then
+        If DungForm(ws, kq) Then HoiLoc = kq: Exit Function
+    End If
+    t = "Gõ 1 con số rồi bấm OK:" & vbCrLf
+    t = t & "1 = CHƯA HOÀN THÀNH" & vbCrLf
+    For c = COT_DAU_TT To COT_HOAN_THANH
+        t = t & (c - COT_DAU_TT + 2) & " = " & TenCot(ws, c) & vbCrLf
+    Next c
+    HoiLoc = Hoi(t, "LỌC DỮ LIỆU", "1")
+End Function
+
 ' ============================================================
 ' 3 NUT TREN SHEET
 ' ============================================================
@@ -228,12 +387,7 @@ Public Sub NutLoc()
     Dim daMo As Boolean, coKhoa As Boolean, n As Long, c As Long
     On Error GoTo Loi
     Set ws = LaySheet()
-    t = "Gõ 1 con số rồi bấm OK:" & vbCrLf
-    t = t & "1 = CHƯA HOÀN THÀNH" & vbCrLf
-    For c = COT_DAU_TT To COT_HOAN_THANH
-        t = t & (c - COT_DAU_TT + 2) & " = " & TenCot(ws, c) & vbCrLf
-    Next c
-    s = Hoi(t, "LỌC DỮ LIỆU", "1")
+    s = HoiLoc(ws)
     If Len(Trim$(s)) = 0 Then Exit Sub
     If Not IsNumeric(s) Then
         Hop "Chỉ được gõ số từ 1 đến 6.", vbExclamation, "GÕ SAI"

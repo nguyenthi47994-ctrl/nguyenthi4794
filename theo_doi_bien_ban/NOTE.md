@@ -11,9 +11,10 @@
    - **LỌC DỮ LIỆU** (xanh dương): hộp nhập số 1–6 → 1 = chưa hoàn thành, 2–6 = lọc theo từng cột tình trạng.
    - **BỎ LỌC & SẮP XẾP** (xanh lục): hỏi Yes/No → bỏ hết lọc, xếp theo Ngày cũ → mới (cùng ngày giữ thứ tự đã gõ). Không xóa số liệu.
    - **XÓA DÒNG HOÀN THÀNH** (đỏ): liệt kê dòng sẽ xóa, hỏi Yes/No (mặc định No) → tự lưu bản sao vào thư mục `Sao_luu` cạnh file → xóa B:J các dòng có số ở cột Hoàn Thành → dồn dòng lên liền nhau.
-2. Macro tự mở khóa sheet rồi khóa lại đúng như cũ. Hỏi mật khẩu **1 lần mỗi lần mở file** (không lưu mật khẩu trong file).
-3. Lỗi macro ghi vào `log.txt` cạnh file. Footer in đổi thành `BIEN_BAN v1.3`.
-4. Sheet đặt `objects="1"` để 3 nút không bị kéo/xóa nhầm.
+2. Sheet "Theo dõi biên bản" vẫn KHÓA nhưng **không có mật khẩu** (Thi chọn A1 ngày 02/12/2026; mật khẩu cũ đã bỏ). Macro tự mở khóa rồi khóa lại, không hỏi gì. Muốn đặt lại mật khẩu: Review → Protect Sheet (khi đó macro sẽ hỏi mật khẩu 1 lần mỗi lần mở file).
+3. Nút LỌC mở **UserForm `frmLoc`** (Thi chọn B1): macro tự dựng form lần đầu bấm, cần bật 1 lần File → Options → Trust Center → Trust Center Settings → Macro Settings → tick "Trust access to the VBA project object model". Chưa bật thì tự dùng hộp nhập số (không lỗi). Giao diện (vị trí, chữ, màu) đặt bằng code lúc hiện form (`DatGiaoDienLoc`) nên chỉnh dễ. Hai nút còn lại chưa làm form (chờ Thi thử form LỌC).
+4. Lỗi macro ghi vào `log.txt` cạnh file. Footer in đổi thành `BIEN_BAN v1.3`.
+5. Sheet đặt `objects="1"` để 3 nút không bị kéo/xóa nhầm.
 
 ## Lựa chọn Thi đã chốt
 - "Xóa phần lựa chọn" = bỏ lọc (không xóa số). Sắp xếp theo ngày cũ → mới. Nút ở dòng 3.

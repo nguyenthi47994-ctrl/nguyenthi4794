@@ -70,8 +70,11 @@ def sua_goi(src_dir):
     a = '<row r="3" spans="1:10" ht="15" x14ac:dyDescent="0.25"/>'
     assert a in s
     s = s.replace(a, '<row r="3" spans="1:10" ht="40.5" customHeight="1" x14ac:dyDescent="0.25"/>')
-    assert '<sheetProtection algorithmName="SHA-512"' in s
-    s = s.replace('<sheetProtection algorithmName="SHA-512"', '<sheetProtection objects="1" algorithmName="SHA-512"', 1)
+    # A1 (Thi chon): giu khoa sheet nhung BO MAT KHAU -> macro khong phai hoi mat khau
+    dem = len(re.findall(r'<sheetProtection [^>]*/>', s))
+    assert dem == 1, dem
+    s = re.sub(r'<sheetProtection [^>]*/>',
+               '<sheetProtection objects="1" sheet="1" formatColumns="0" formatRows="0" sort="0" autoFilter="0"/>', s)
     assert "BIEN_BAN v1.2" in s
     s = s.replace("BIEN_BAN v1.2", f"BIEN_BAN {VERSION}")
     assert s.count("</headerFooter></worksheet>") == 1
