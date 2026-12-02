@@ -1,0 +1,5 @@
+' Dan vao: ThisWorkbook (bam doi vao ThisWorkbook trong cua so ben trai)
+' Xoa het code cu truoc khi dan.
+Private Sub Workbook_Open()
+    Application.OnTime Now + TimeSerial(0, 0, 1), "'" & ThisWorkbook.Name & "'!KhoiDongFileMau"
+End Sub

@@ -1,0 +1,5 @@
+' Dan vao: Sheet1 (bam doi vao Sheet1 trong cua so ben trai)
+' Xoa het code cu truoc khi dan.
+Private Sub Worksheet_Change(ByVal Target As Range)
+    XuLyNhap Target
+End Sub
