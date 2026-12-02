@@ -18,6 +18,12 @@ Private Const COT_CUOI As Long = 10       ' J
 Private mMatKhau As String
 Private mCoMatKhau As Boolean
 
+' bien dung chung (VBA bat buoc khai bao o DAU file, truoc moi Sub/Function)
+Private mTuTraLoi As Boolean      ' chi dung khi kiem tra tu dong, luc dung that = False
+Private mDapAn As Long
+Private mDapAnChu As String
+Private mNhatKy As String
+
 ' ---------- tien ich ----------
 Private Function VN(ByVal s As String) As String
     Dim p As Long, r As String
@@ -31,11 +37,6 @@ Private Function VN(ByVal s As String) As String
 End Function
 
 ' ---------- hop thoai (boc de co the tu dong tra loi khi kiem tra) ----------
-Private mTuTraLoi As Boolean
-Private mDapAn As Long
-Private mDapAnChu As String
-Private mNhatKy As String
-
 Private Function Hop(ByVal noiDung As String, Optional ByVal kieu As Long = 0, Optional ByVal tieuDe As String = "") As Long
     If mTuTraLoi Then
         mNhatKy = mNhatKy & "[" & tieuDe & "] " & noiDung & vbLf & "-----" & vbLf

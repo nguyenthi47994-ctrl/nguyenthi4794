@@ -3,7 +3,19 @@ import re
 import sys
 
 
+def lint(src: str) -> None:
+    """Loi Excel hay bat ma LibreOffice bo qua: khai bao muc module nam SAU Sub/Function."""
+    import re
+    thay_thu_tuc = False
+    for n, line in enumerate(src.splitlines(), 1):
+        if re.match(r"^(Public |Private |Friend |Static )?(Sub|Function|Property)\b", line):
+            thay_thu_tuc = True
+        elif thay_thu_tuc and re.match(r"^(Public |Private |Dim |Const |Global )", line):
+            raise SystemExit(f"Dong {n}: khai bao muc module nam sau Sub/Function (Excel se bao Compile error): {line}")
+
+
 def convert(src: str) -> str:
+    lint(src)
     out = []
     for n, line in enumerate(src.splitlines(), 1):
         if line.strip().startswith("'"):
