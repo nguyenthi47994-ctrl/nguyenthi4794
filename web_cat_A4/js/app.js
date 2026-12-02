@@ -10,6 +10,11 @@
   var curSrc = null;          // hình gốc của trang đang mở
   var openToken = 0;
   var previewPending = false;
+  var tab = 'cut';            // 'cut' = cắt trang, 'bw' = chỉnh trắng đen
+  var enhToken = 0, enhTimer = null;
+  var enhCache = null;        // {pageId, r} kết quả xử lý của trang đang mở
+  var viewMode = 'after';     // 'after' = sau xử lý, 'before' = bản cắt gốc
+  var MODE_LABEL = NS.Enhance.MODES;
 
   var TYPE_LABEL = { screen: 'Chụp màn hình', scan: 'Ảnh quét / camera (cả tờ)', camera: 'Ảnh camera', unknown: 'Chưa rõ' };
   var STATUS_LABEL = { auto: 'Đã tự cắt', review: 'Cần xem lại', manual: 'Đã chỉnh tay' };
@@ -60,7 +65,7 @@
   function renderList() {
     var list = el.list, scroll = list.scrollTop;
     list.textContent = '';
-    var counts = { green: 0, yellow: 0, red: 0, review: 0, cut: 0 };
+    var counts = { green: 0, yellow: 0, red: 0, review: 0, cut: 0, loss: 0 };
     State.pages.forEach(function (p) {
       var img = State.getImage(p.imageId);
       var it = make('div', 'item' + (p.id === State.selectedId ? ' sel' : ''));
@@ -74,16 +79,17 @@
       var qc = make('span', 'chip ' + p.level, Q.LABEL[p.level]); qc.title = Q.LONG[p.level]; chips.appendChild(qc);
       if (p.cut) chips.appendChild(make('span', 'chip alert', 'TRANG CỤT'));
       if (p.flags.some(function (f) { return f.code === 'edge'; })) chips.appendChild(make('span', 'chip review', 'Chữ sát mép'));
+      if (p.loss && p.loss.flag) chips.appendChild(make('span', 'chip alert', 'MẤT NÉT?'));
       body.appendChild(chips);
       it.appendChild(th); it.appendChild(body);
       list.appendChild(it);
-      counts[p.level]++; if (p.status === 'review') counts.review++; if (p.cut) counts.cut++;
+      counts[p.level]++; if (p.status === 'review') counts.review++; if (p.cut) counts.cut++; if (p.loss && p.loss.flag) counts.loss++;
     });
     list.scrollTop = scroll;
     var n = State.pages.length;
     el.countText.textContent = n + ' trang (từ ' + State.images.length + ' hình)';
     el.summaryText.textContent = n ? (counts.green + ' rõ · ' + counts.yellow + ' tạm · ' + counts.red + ' mờ' +
-      (counts.cut ? ' · ' + counts.cut + ' cụt' : '') + (counts.review ? ' · ' + counts.review + ' cần xem lại' : '')) : '';
+      (counts.cut ? ' · ' + counts.cut + ' cụt' : '') + (counts.review ? ' · ' + counts.review + ' cần xem lại' : '') + (counts.loss ? ' · ' + counts.loss + ' có thể mất nét' : '')) : '';
     var sel = list.querySelector('.item.sel');
     if (sel && sel.scrollIntoView) { var lr = list.getBoundingClientRect(), sr = sel.getBoundingClientRect(); if (sr.top < lr.top || sr.bottom > lr.bottom) sel.scrollIntoView({ block: 'nearest' }); }
   }
@@ -103,6 +109,11 @@
     metric('Cỡ trang đã cắt', make('b', '', p.size.w + ' × ' + p.size.h));
     var st = make('span', 'chip big ' + p.status, STATUS_LABEL[p.status]); metric('Trạng thái', st);
     metric('Loại hình (đoán)', make('b', '', TYPE_LABEL[img.type] || ''));
+    var lossNode;
+    if (!p.loss) lossNode = make('span', 'chip big', 'Đang kiểm tra…');
+    else { lossNode = make('span', 'chip big ' + (p.loss.flag ? 'alert' : 'green'), p.loss.flag ? 'CÓ THỂ MẤT NÉT' : 'Đạt'); lossNode.title = p.loss.lostN + ' / ' + p.loss.smallN + ' chấm-nét nhỏ không còn thấy sau khi xử lý'; }
+    metric('Kiểm tra mất nét', lossNode);
+    if (p.loss) metric('Chấm/nét nhỏ bị mất', (function () { var b = make('b', '', p.loss.lostN + ' / ' + p.loss.smallN + ' '); b.appendChild(make('small', '', '(' + p.loss.pct.toFixed(1) + '%)')); return b; })());
     box.appendChild(m);
 
     var ul = make('ul', 'warns');
@@ -110,6 +121,9 @@
       var cls = f.level === 'warn' ? (f.code === 'cut' ? 'bad' : 'warn') : 'info';
       ul.appendChild(make('li', cls, (f.level === 'warn' ? '⚠ ' : 'ℹ ') + f.text));
     });
+    if (p.loss && p.loss.flag) {
+      ul.appendChild(make('li', 'bad', '⚠ Có thể mất dấu chấm, dấu phẩy hoặc nét nhỏ (' + p.loss.lostN + ' / ' + p.loss.smallN + ' = ' + p.loss.pct.toFixed(1) + '%). Hãy bấm SOI KỸ để xem từng chỗ, hoặc chọn kiểu "Cân bằng" và giảm Độ sạch nền.'));
+    }
     if (p.level !== 'green') {
       ul.appendChild(make('li', p.level === 'red' ? 'bad' : 'warn', p.level === 'red'
         ? '⚠ MỜ - có thể không đọc được số nhỏ. Hãy đối chiếu với bản gốc.'
@@ -140,7 +154,7 @@
     var p = State.getPage(id);
     currentId = p ? p.id : null;
     updateToolbar(p); renderInfo(p);
-    if (!p) { curSrc = null; editor.clear(); el.resultCanvas.width = 1; el.resultCanvas.height = 1; el.cutBadge.hidden = true; return; }
+    if (!p) { curSrc = null; enhCache = null; editor.clear(); el.resultCanvas.width = 1; el.resultCanvas.height = 1; el.cutBadge.hidden = true; return; }
     el.busy.hidden = false;
     try {
       var src = await Loader.getSource(p.imageId, true);
@@ -150,6 +164,7 @@
       editor.setImage(src, img.width, img.height);
       editor.setQuads(State.pagesOfImage(p.imageId).map(function (q) { return { id: q.id, quad: Warp.cloneQuad(q.quad) }; }), p.id);
       renderResult(p);
+      syncPanel(p); scheduleEnhance(80);
     } catch (e) {
       Log.error('Không mở được hình', (e && e.message) + (e && e.stack ? ' | ' + e.stack : ''));
       toast('Không mở được hình này. Hãy bấm "Tải log.txt" rồi gửi cho Claude.', 'error', true);
@@ -174,7 +189,7 @@
     var p = State.getPage(id); if (!p || !curSrc) return;
     p.quad = quad; p.manual = true;
     recompute(p);
-    renderResult(p); renderInfo(p);
+    renderResult(p); renderInfo(p); scheduleEnhance(150);
     editor.updateQuad(id, Warp.cloneQuad(p.quad));
     Log.info('Chỉnh tay 4 góc', { page: id, quad: quad.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }), dpi: Math.round(p.dpi), level: p.level });
   }
@@ -183,7 +198,7 @@
     var p = currentPage(); if (!p || !curSrc) return;
     p.quad = Warp.cloneQuad(p.autoQuad); p.method = p.autoMethod; p.manual = false;
     recompute(p);
-    editor.updateQuad(p.id, Warp.cloneQuad(p.quad)); renderResult(p); renderInfo(p);
+    editor.updateQuad(p.id, Warp.cloneQuad(p.quad)); renderResult(p); renderInfo(p); scheduleEnhance(150);
     toast('Đã trả 4 góc về lúc web tự cắt lần đầu.');
   }
 
@@ -204,7 +219,7 @@
     if (same) { toast('Cắt tự động lại cho kết quả giống cũ. Hãy kéo 4 góc bằng tay nếu chưa đúng.'); return; }
     p.quad = best.q; p.method = res.method; p.methodInfo = { fill: best.dp.fill }; p.manual = false;
     recompute(p);
-    editor.updateQuad(p.id, Warp.cloneQuad(p.quad)); renderResult(p); renderInfo(p);
+    editor.updateQuad(p.id, Warp.cloneQuad(p.quad)); renderResult(p); renderInfo(p); scheduleEnhance(150);
     toast('Đã cắt lại theo cách khác. Hãy xem kỹ 4 góc.', 'warn');
   }
 
@@ -216,6 +231,105 @@
     if (!State.pagesOfImage(p.imageId).length) Loader.dropImage(p.imageId);
     Log.info('Xóa trang', pageTitle(p));
     if (!State.pages.length) { currentId = null; curSrc = null; refreshScreens(); }
+  }
+
+  // ------------------------------------------------------------- chỉnh trắng đen (v1.1)
+  function settingsOf(p) { if (!p.settings) p.settings = NS.Enhance.defaults(); return p.settings; }
+
+  function setTab(t) {
+    tab = t; NS.Settings.set('tab', t);
+    el.viewCut.hidden = t !== 'cut'; el.viewBw.hidden = t !== 'bw'; el.cutTools.hidden = t !== 'cut';
+    el.tabCut.classList.toggle('on', t === 'cut'); el.tabBw.classList.toggle('on', t === 'bw');
+    if (t === 'cut') { editor.resize(); } else { drawBw(); }
+  }
+
+  function syncPanel(p) {
+    var st = settingsOf(p);
+    Array.prototype.forEach.call(el.modes.querySelectorAll('.mode'), function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === st.mode); });
+    Array.prototype.forEach.call(el.segColor.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-c') === st.color); });
+    el.rBold.value = st.bold; el.rClean.value = st.clean; el.rSharp.value = st.sharpen;
+    el.oBold.textContent = (st.bold > 0 ? '+' : '') + st.bold; el.oClean.textContent = st.clean; el.oSharp.textContent = st.sharpen;
+    el.cSaver.checked = !!st.saver; el.cTrim.checked = !!st.trimEdge;
+    el.trimHint.textContent = (p.edgeHint ? p.edgeHint : 'Bóng trang của app xem PDF. Chỉ bỏ nét đen dài sát mép.');
+  }
+
+  function scheduleEnhance(delay) {
+    clearTimeout(enhTimer);
+    enhTimer = setTimeout(runEnhance, delay === undefined ? 200 : delay);
+    el.enhBusy.hidden = false;
+  }
+
+  async function runEnhance() {
+    var p = currentPage(); if (!p || !curSrc) { el.enhBusy.hidden = true; return; }
+    var token = ++enhToken, pid = p.id, src = curSrc;
+    await new Promise(function (r) { setTimeout(r, 20); });
+    if (token !== enhToken) return;
+    try {
+      var crop = Warp.render(src, p.quad, { maxW: 2480 });
+      var st = settingsOf(p);
+      var r = NS.Enhance.run(crop, st);
+      if (token !== enhToken || pid !== currentId) return;
+      // gợi ý viền đen sát mép (chỉ khi chưa bật bỏ viền)
+      var hint = '';
+      if (!st.trimEdge) { var e = NS.Enhance.detectEdgeLines(crop); var n = e.l + e.r + e.t + e.b; if (n > 0) hint = 'Có viền đen sát mép (' + [e.l && 'trái ' + e.l, e.r && 'phải ' + e.r, e.t && 'trên ' + e.t, e.b && 'dưới ' + e.b].filter(Boolean).join(', ') + ' điểm). Bật nếu muốn bỏ.'; }
+      else { var t = r.trim; hint = 'Đã bỏ viền: ' + ([t.l && 'trái ' + t.l, t.r && 'phải ' + t.r, t.t && 'trên ' + t.t, t.b && 'dưới ' + t.b].filter(Boolean).join(', ') || 'không thấy viền nào') + '.'; }
+      p.edgeHint = hint; el.trimHint.textContent = hint || 'Bóng trang của app xem PDF.';
+      enhCache = { pageId: pid, r: r };
+      State.updatePage(pid, { loss: { smallN: r.loss.smallN, lostN: r.loss.lostN, pct: r.loss.pct, flag: r.loss.flag } });
+      Log.info('Chỉnh trắng đen', { page: pid, mode: st.mode, bold: st.bold, clean: st.clean, sharpen: st.sharpen, color: st.color, saver: st.saver, trim: st.trimEdge, ms: r.ms, nho: r.loss.smallN, mat: r.loss.lostN, pct: +r.loss.pct.toFixed(2) });
+      renderInfo(p); drawBw();
+    } catch (err) {
+      Log.error('Lỗi chỉnh trắng đen', (err && err.message) + (err && err.stack ? ' | ' + err.stack : ''));
+      toast('Chỉnh trắng đen bị lỗi. Hãy bấm "Tải log.txt" rồi gửi cho Claude.', 'error', true);
+    } finally { if (token === enhToken) el.enhBusy.hidden = true; }
+  }
+
+  function drawBw() {
+    var cv = el.bwCanvas;
+    if (!enhCache || enhCache.pageId !== currentId) { cv.width = 1; cv.height = 1; return; }
+    var img = viewMode === 'before' ? enhCache.r.before : enhCache.r.after;
+    cv.width = img.width; cv.height = img.height;
+    cv.getContext('2d').drawImage(img, 0, 0);
+  }
+
+  function changeSetting(patch, delay) {
+    var p = currentPage(); if (!p) return;
+    var st = settingsOf(p);
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) st[k] = patch[k];
+    syncPanel(p); scheduleEnhance(delay);
+  }
+
+  function openSoi() {
+    var p = currentPage();
+    if (!p || !enhCache || enhCache.pageId !== p.id) { toast('Đang xử lý, đợi một chút rồi bấm lại.', 'warn'); return; }
+    var r = enhCache.r;
+    NS.Soi.open({ before: r.before, after: r.after, scale: r.scale, boxes: r.loss.boxes });
+  }
+
+  function bindBw() {
+    el.tabCut.onclick = function () { setTab('cut'); };
+    el.tabBw.onclick = function () { setTab('bw'); };
+    el.modes.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.mode') : null; if (!b) return;
+      changeSetting({ mode: b.getAttribute('data-mode') }, 50);
+    });
+    el.segColor.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      changeSetting({ color: b.getAttribute('data-c') }, 50);
+    });
+    el.segView.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      viewMode = b.getAttribute('data-v');
+      Array.prototype.forEach.call(el.segView.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+      drawBw();
+    });
+    el.rBold.oninput = function () { changeSetting({ bold: parseInt(this.value, 10) }, 250); };
+    el.rClean.oninput = function () { changeSetting({ clean: parseInt(this.value, 10) }, 250); };
+    el.rSharp.oninput = function () { changeSetting({ sharpen: parseInt(this.value, 10) }, 250); };
+    el.cSaver.onchange = function () { changeSetting({ saver: this.checked }, 50); };
+    el.cTrim.onchange = function () { changeSetting({ trimEdge: this.checked }, 50); };
+    el.btnDefaults.onclick = function () { var p = currentPage(); if (!p) return; p.settings = NS.Enhance.defaults(); syncPanel(p); scheduleEnhance(50); toast('Đã đặt trang này về kiểu Cân bằng mặc định.'); };
+    el.btnSoi.onclick = openSoi;
   }
 
   // ------------------------------------------------------------- thêm hình
@@ -248,13 +362,17 @@
   // ------------------------------------------------------------- khởi động
   function init() {
     ['screenEmpty', 'screenWork', 'list', 'countText', 'summaryText', 'progress', 'progressText', 'progressBar', 'info', 'toasts', 'modal',
-      'pageTitle', 'btnPrev', 'btnNext', 'btnRedetect', 'btnReset', 'btnDelete', 'busy', 'cutBadge', 'resultCanvas', 'fileInput', 'dropOverlay']
+      'pageTitle', 'btnPrev', 'btnNext', 'btnRedetect', 'btnReset', 'btnDelete', 'busy', 'cutBadge', 'resultCanvas', 'fileInput', 'dropOverlay',
+      'tabCut', 'tabBw', 'cutTools', 'viewCut', 'viewBw', 'bwCanvas', 'segView', 'btnSoi', 'enhBusy', 'modes', 'segColor', 'rBold', 'rClean', 'rSharp',
+      'oBold', 'oClean', 'oSharp', 'cSaver', 'cTrim', 'trimHint', 'btnDefaults']
       .forEach(function (k) { el[k] = $(k); });
     $('version').textContent = CFG.VERSION; $('versionFoot').textContent = CFG.VERSION;
     document.title = CFG.APP_NAME + ' ' + CFG.VERSION;
 
     editor = new NS.CropEditor($('editorCanvas'), { onDrag: onDrag, onCommit: onCommit });
 
+    NS.Soi.init();
+    bindBw();
     $('btnLog').onclick = function () { Log.download(); };
     function chooseFiles() { el.fileInput.value = ''; el.fileInput.click(); }
     $('btnChoose').onclick = function (e) { e.stopPropagation(); chooseFiles(); };
@@ -299,6 +417,7 @@
 
     // phím tắt
     document.addEventListener('keydown', function (e) {
+      if (NS.Soi.isOpen) return;
       if (!el.modal.hidden) { if (e.key === 'Escape') $('modalCancel').click(); return; }
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -322,11 +441,13 @@
     });
 
     renderInfo(null); updateToolbar(null); refreshScreens();
+    setTab(NS.Settings.get('tab', 'cut') === 'bw' ? 'bw' : 'cut');
     Log.info('Giao diện sẵn sàng');
   }
 
   // Dùng cho kiểm tra tự động: lấy trang đã cắt ở cỡ gốc
   NS.App = {
+    setTab: setTab, getEnh: function () { return enhCache; }, flushEnhance: function () { clearTimeout(enhTimer); return runEnhance(); },
     exportPageCanvas: async function (pageId, opts) {
       var p = State.getPage(pageId); var src = await Loader.getSource(p.imageId);
       return Warp.render(src, p.quad, opts || {});

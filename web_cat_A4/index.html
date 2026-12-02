@@ -64,17 +64,24 @@
           <div id="pageTitle" class="page-title">—</div>
           <button id="btnNext" class="btn btn-icon" type="button" title="Trang sau (mũi tên →)">▶</button>
           <span class="sep"></span>
-          <button id="btnRedetect" class="btn" type="button" title="Thử cách tìm trang khác khi tự cắt bị sai">Cắt tự động lại</button>
-          <button id="btnReset" class="btn" type="button" title="Trả 4 góc về lúc web tự cắt lần đầu">Về góc ban đầu</button>
-          <span class="sep"></span>
-          <button id="btnZoomOut" class="btn btn-icon" type="button" title="Thu nhỏ ảnh gốc">−</button>
-          <button id="btnFit" class="btn" type="button" title="Vừa khung (hoặc bấm đúp vào ảnh)">Vừa khung</button>
-          <button id="btnZoomIn" class="btn btn-icon" type="button" title="Phóng to ảnh gốc">＋</button>
+          <div class="tabs" role="tablist">
+            <button id="tabCut" class="tab on" type="button" role="tab">Cắt trang</button>
+            <button id="tabBw" class="tab" type="button" role="tab">Chỉnh trắng đen</button>
+          </div>
+          <span id="cutTools" class="cut-tools">
+            <span class="sep"></span>
+            <button id="btnRedetect" class="btn" type="button" title="Thử cách tìm trang khác khi tự cắt bị sai">Cắt tự động lại</button>
+            <button id="btnReset" class="btn" type="button" title="Trả 4 góc về lúc web tự cắt lần đầu">Về góc ban đầu</button>
+            <span class="sep"></span>
+            <button id="btnZoomOut" class="btn btn-icon" type="button" title="Thu nhỏ ảnh gốc">−</button>
+            <button id="btnFit" class="btn" type="button" title="Vừa khung (hoặc bấm đúp vào ảnh)">Vừa khung</button>
+            <button id="btnZoomIn" class="btn btn-icon" type="button" title="Phóng to ảnh gốc">＋</button>
+          </span>
           <span class="grow"></span>
           <button id="btnDelete" class="btn btn-danger" type="button" title="Xóa trang đang xem (phím Delete)">Xóa trang</button>
         </div>
 
-        <div class="panes">
+        <div class="panes" id="viewCut">
           <div class="pane pane-editor">
             <div class="pane-title"><b>Hình gốc</b> — kéo 4 chấm cho vừa tờ giấy</div>
             <div class="pane-body"><canvas id="editorCanvas"></canvas><div id="busy" class="busy" hidden>Đang mở hình…</div></div>
@@ -83,6 +90,46 @@
             <div class="pane-title"><b>Trang sau khi cắt</b> <span class="muted">(xem thử, chưa chỉnh trắng đen)</span><span id="cutBadge" class="chip alert big" hidden>TRANG CỤT</span></div>
             <div class="pane-body result"><canvas id="resultCanvas"></canvas></div>
           </div>
+        </div>
+
+        <div class="bwview" id="viewBw" hidden>
+          <div class="pane pane-bw">
+            <div class="pane-title">
+              <b>Trang sau khi chỉnh trắng đen</b>
+              <div class="seg" id="segView">
+                <button type="button" data-v="after" class="on">Sau xử lý</button>
+                <button type="button" data-v="before">Bản cắt gốc (trước)</button>
+              </div>
+              <span id="enhBusy" class="muted" hidden>Đang xử lý…</span>
+              <button id="btnSoi" class="btn btn-primary btn-sm" type="button" title="Đặt ảnh gốc và ảnh sau xử lý cạnh nhau, cùng 1 vị trí, phóng to để tự so từng số">🔍 SOI KỸ</button>
+            </div>
+            <div class="pane-body result"><canvas id="bwCanvas"></canvas></div>
+          </div>
+          <aside class="bw-panel" id="bwPanel">
+            <div class="bw-col">
+              <h3>Kiểu trắng đen</h3>
+              <div class="modes" id="modes">
+                <button type="button" class="mode on" data-mode="balanced"><b>Cân bằng</b><small>Mặc định. Giữ mức xám, chữ mịn, không mất dấu nhỏ.</small></button>
+                <button type="button" class="mode" data-mode="bold"><b>Chữ đậm</b><small>Đen đặc. Có thể mất dấu chấm, dấu phẩy.</small></button>
+                <button type="button" class="mode" data-mode="photo"><b>Giữ ảnh</b><small>Cho trang có hình minh họa.</small></button>
+              </div>
+              <h3>Màu đỏ / mộc / chữ ký</h3>
+              <div class="seg wide" id="segColor">
+                <button type="button" data-c="keep" class="on">Giữ nguyên</button>
+                <button type="button" data-c="dark">Làm đậm đen</button>
+              </div>
+              <button id="btnDefaults" class="btn" type="button">Đặt lại trang này về Cân bằng</button>
+            </div>
+            <div class="bw-col">
+              <h3>Chỉnh mức</h3>
+              <label class="slider"><span>Độ đậm chữ <output id="oBold">0</output></span><input type="range" id="rBold" min="-4" max="4" step="1" value="0"><em><i>Nhạt</i><i>Đậm</i></em></label>
+              <label class="slider"><span>Độ sạch nền <output id="oClean">50</output></span><input type="range" id="rClean" min="0" max="100" step="5" value="50"><em><i>Giữ nhiều</i><i>Sạch hơn</i></em></label>
+              <label class="slider"><span>Làm nét nhẹ <output id="oSharp">0</output></span><input type="range" id="rSharp" min="0" max="100" step="10" value="0"><em><i>Tắt</i><i>Mạnh</i></em></label>
+              <h3>Khác</h3>
+              <label class="check"><input type="checkbox" id="cSaver"> <span><b>Tiết kiệm mực</b><small>Nền trắng tuyệt đối, chỉ in chữ. Có thể làm mất nét mờ.</small></span></label>
+              <label class="check"><input type="checkbox" id="cTrim"> <span><b>Bỏ viền đen sát mép</b><small id="trimHint">Bóng trang của app xem PDF.</small></span></label>
+            </div>
+          </aside>
         </div>
 
         <div class="info" id="info"></div>
@@ -111,6 +158,21 @@
       </div>
     </div>
   </div>
+  <div id="soi" class="soi" hidden>
+    <div class="soi-head">
+      <b>🔍 SOI KỸ</b>
+      <span class="muted">Trái = ảnh gốc đã cắt · Phải = sau xử lý · cùng 1 vị trí. Kéo chuột để dịch, lăn chuột để phóng.</span>
+      <span class="grow"></span>
+      <div class="seg" id="soiZoom"><button type="button" data-z="2">2×</button><button type="button" data-z="3">3×</button><button type="button" data-z="4" class="on">4×</button><button type="button" data-z="6">6×</button><button type="button" data-z="8">8×</button></div>
+      <label class="check inline"><input type="checkbox" id="soiMarks" checked> <span>Đánh dấu chỗ có thể mất nét</span></label>
+      <button id="soiClose" class="btn" type="button">Đóng (Esc)</button>
+    </div>
+    <div class="soi-body">
+      <div class="soi-over"><canvas id="soiOver"></canvas><div class="soi-tip">Bấm vào hình nhỏ để nhảy tới chỗ đó</div></div>
+      <div class="soi-pane"><div class="soi-label">Ảnh gốc (đã cắt, chưa xử lý)</div><div class="soi-cv"><canvas id="soiA"></canvas></div></div>
+      <div class="soi-pane"><div class="soi-label">Sau xử lý</div><div class="soi-cv"><canvas id="soiB"></canvas></div></div>
+    </div>
+  </div>
   <input id="fileInput" type="file" accept="image/*" multiple hidden>
 
   <script src="js/config.js"></script>
@@ -118,9 +180,11 @@
   <script src="js/state.js"></script>
   <script src="js/warp.js"></script>
   <script src="js/quality.js"></script>
+  <script src="js/enhance.js"></script>
   <script src="js/detect.js"></script>
   <script src="js/loader.js"></script>
   <script src="js/crop-editor.js"></script>
+  <script src="js/soi.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
