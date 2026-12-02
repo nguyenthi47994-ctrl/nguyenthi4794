@@ -73,7 +73,7 @@ Thời gian xử lý 1 trang: Cân bằng 80-400 ms, Chữ đậm 400-1350 ms.
 - Chữ đậm trên trang rất mờ (82 dpi) cho chữ hơi răng cưa nhưng không mất số (xem ảnh trước/sau).
 
 ## 6. Việc tiếp theo
-- **Đang chờ:** Thi thử v1.1 bằng hình thật (soi bằng nút SOI KỸ) và báo lỗi.
+- **Đang chờ:** Thi thử v1.1 bằng hình thật (soi bằng nút SOI KỸ) và báo lỗi. **Thi chọn (02/12/2026): thử v1.1 trước, chưa làm v1.2; muốn chữ đậm hơn thì dùng Cân bằng + Độ đậm chữ +2/+3 (không dùng Chữ đậm).** Khi Thi nhắn "làm v1.2" mới làm.
 - v1.2: tờ in A4, PDF, lề kẹp đầu trang, đánh số trang, màn hình "Xem lại tất cả", hộp báo trang mờ/mất nét trước khi in, nhãn "ĐỘ RÕ: THẤP" ở mép tờ in.
 
 ## 7. Lịch sử phiên bản
