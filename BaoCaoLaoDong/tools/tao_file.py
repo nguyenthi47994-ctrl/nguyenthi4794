@@ -14,7 +14,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.pagebreak import Break
 from openpyxl.utils import get_column_letter as CL
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 TEMPLATE_SHEET = "30.11"
 FONT = "Times New Roman"
 DS0, DS1 = 5, 64                      # danh sach 60 nguoi
@@ -23,6 +23,7 @@ CACOL = "L"
 NROW, BLK = 30, 40
 SH_DS, SH_K, SH_B = "DANH SACH", "LICH KHO", "LICH BOC XEP"
 SH_PK, SH_PB, SH_T = "PHIEU KHO", "PHIEU BOC XEP", "TINH TOAN"
+SH_TH = "TONG HOP TUAN"
 # vung lich: (dong dau, dong cuoi, dong bat dau NGHI)
 LAYOUT = {SH_K: (5, 32, 26), SH_B: (5, 21, 17)}
 THU = 'CHOOSE(WEEKDAY({d}),"Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy")'
@@ -174,6 +175,7 @@ def lam_lich(src, ws, sh, ten_to):
         formula=[f'{CACOL}{r0}="Sáng"'], fill=PatternFill("solid", fgColor="FFF2CC", bgColor="FFF2CC")))
     if is_kho:
         ws["E4"].fill = PatternFill("solid", fgColor="FFFF00")
+        ws.row_dimensions[2].height = 40   # cho nut bam (o man hinh zoom 55%)
 
 
 def doc_lich(ws, sh):
@@ -238,19 +240,28 @@ def sheet_hd(ws):
         "2. LICH KHO: gõ ngày THỨ HAI vào ô vàng E4. Các ngày sau tự nhảy. LICH BOC XEP tự lấy cùng ngày.",
         "3. Gõ / chọn tên vào lịch như form cũ. MỖI Ô CHỈ 1 TÊN, không ghi chú trong ô.",
         "4. Cột L (CA, không in): Sáng / Đêm / Nghỉ cho từng dòng. Thêm dòng việc mới thì chọn CA cho dòng đó.",
-        "5. PHIEU KHO và PHIEU BOC XEP tự ra 7 phiếu cho 7 ngày (mỗi phiếu 1 trang A4).",
+        "5. PHIEU KHO và PHIEU BOC XEP tự ra 7 phiếu cho 7 ngày. TONG HOP TUAN: mỗi người x 7 ngày.",
         "6. Người chuyển tổ: ngày nào tên nằm trong lịch tổ nào thì tự lên phiếu tổ đó.",
         "7. Người không có trong lịch ngày đó: vẫn hiện ở phiếu tổ chính, dòng tô VÀNG để kiểm.",
+        "",
+        "CÁC NÚT BẤM (mở file phải bấm 'Enable Content' / 'Bật nội dung' thì nút mới chạy):",
+        "   - IN CẢ TUẦN: in 14 phiếu (7 Kho + 7 Bốc Xếp). Có chọn XEM TRƯỚC.",
+        "   - IN 1 NGÀY: gõ số ngày (2 = Thứ 2 ... 8 = Chủ nhật), chọn tổ 1 / 2 / 3.",
+        "   - IN LỊCH: in 2 tờ lịch. IN TỔNG HỢP: in bảng tổng hợp tuần.",
+        "   - TUẦN MỚI: tự lưu bản sao tuần cũ vào thư mục SaoLuu (cạnh file), rồi đổi sang tuần sau.",
+        "     YES = xóa hết tên tuần cũ, NO = giữ tên tuần cũ để sửa.",
+        "   - Nút không hiện khi in.",
         "",
         "MÀU BÁO LỖI ở 2 sheet LICH:",
         "   - ĐỎ: tên không khớp DANH SACH (gõ sai, dư khoảng trắng, 2 tên 1 ô...). Phiếu KHÔNG tính ô này.",
         "   - CAM: 1 người bị xếp 2 chỗ trở lên trong cùng 1 ngày (tính cả 2 tổ).",
         "   - Cột CA đỏ: dòng có tên nhưng chưa chọn Sáng / Đêm / Nghỉ.",
         "",
-        "KHÔNG gõ vào 2 sheet PHIEU (toàn công thức). Sheet TINH TOAN ẩn, không sửa.",
+        "Sheet PHIEU và TONG HOP TUAN được KHÓA (không mật khẩu) để tránh bấm nhầm.",
+        "Muốn mở khóa: Review (Xem lại) > Unprotect Sheet (Bỏ bảo vệ trang tính).",
     ]
     for i, t in enumerate(lines):
-        put(ws, f"B{4 + i}", t, f(13, t.startswith("MÀU")), LEFT)
+        put(ws, f"B{4 + i}", t, f(13, t.startswith("MÀU") or t.startswith("CÁC NÚT")), LEFT)
 
 
 # ---------------- sheet DANH SACH ----------------
@@ -391,7 +402,132 @@ def sheet_phieu(ws, to_code, to_ten):
     ws.sheet_view.showGridLines = False
 
 
+# ---------------- sheet TONG HOP TUAN ----------------
+def sheet_th(ws):
+    T = q(SH_T)
+    for k, w in {"A": 6, "B": 30, "C": 10, "D": 8}.items():
+        ws.column_dimensions[k].width = w
+    for c in DAYCOLS:
+        ws.column_dimensions[c].width = 10
+    for c in "LMNOPQ":
+        ws.column_dimensions[c].width = 8.5
+    ws.column_dimensions["R"].width = 3
+    ws.merge_cells("A1:Q1")
+    put(ws, "A1", "TỔNG HỢP LAO ĐỘNG TUẦN - TỔ TƯƠI SỐNG (KHO + BỐC XẾP)", f(16, True, "1F4E78"), CENTER)
+    ws.row_dimensions[1].height = 24
+    ws.merge_cells("A2:Q2")
+    put(ws, "A2", f'="Từ "&TEXT(DAY({q(SH_K)}!$E$4),"00")&"/"&TEXT(MONTH({q(SH_K)}!$E$4),"00")&" đến "&TEXT(DAY({q(SH_K)}!$E$4+6),"00")&"/"&TEXT(MONTH({q(SH_K)}!$E$4+6),"00")&"/"&YEAR({q(SH_K)}!$E$4+6)',
+        f(13, True, "C00000"), CENTER)
+    heads = [("A", "STT"), ("B", "Họ và Tên"), ("C", "TÊN"), ("D", "Tổ\nchính")]
+    for col, t in heads:
+        ws.merge_cells(f"{col}3:{col}4")
+        put(ws, f"{col}3", t, f(11, True, "FFFFFF"), CENTER, C_HEAD, BOX); ws[f"{col}4"].border = BOX
+    for d, c in enumerate(DAYCOLS):
+        put(ws, f"{c}3", "=" + THU.format(d=f"{q(SH_K)}!$E$4+{d}"), f(11, True, "FFFFFF"), CENTER, C_HEAD, BOX)
+        put(ws, f"{c}4", f"={q(SH_K)}!$E$4+{d}", f(11, True), CENTER, C_SUB, BOX, "dd/mm")
+    for col, t in zip("LMNOPQ", ["Ca\nSáng", "Ca\nĐêm", "Nghỉ\nCA", "Ngày\nở Kho", "Ngày\nở BX", "Không\nlịch"]):
+        ws.merge_cells(f"{col}3:{col}4")
+        put(ws, f"{col}3", t, f(10, True, "FFFFFF"), CENTER, PatternFill("solid", fgColor="375623"), BOX); ws[f"{col}4"].border = BOX
+    ws.row_dimensions[3].height = 20; ws.row_dimensions[4].height = 20
+    for r in range(DS0, DS1 + 1):
+        nm = f"{T}!$A{r}"
+        put(ws, f"A{r}", f'=IF({nm}="","",COUNTA({q(SH_DS)}!$C${DS0}:$C{r}))', f(11), CENTER, border=BOX)
+        put(ws, f"B{r}", f'=IF({nm}="","",{q(SH_DS)}!$B{r})', f(11), LEFT, border=BOX)
+        put(ws, f"C{r}", f'=IF({nm}="","",{nm})', f(11, True), CENTER, border=BOX)
+        put(ws, f"D{r}", f'=IF({nm}="","",{T}!$B{r})', f(10), CENTER, border=BOX)
+        sS, sD, sN, sK, sB, sX = [], [], [], [], [], []
+        for d, c in enumerate(DAYCOLS):
+            base = 3 + d * 8
+            to, S, D, N = (f"{T}!${CL(base + k)}{r}" for k in (2, 3, 4, 5))
+            tot = f"({S}+{D}+{N})"
+            put(ws, f"{c}{r}",
+                f'=IF({nm}="","",IF({tot}=0,"–",TRIM(IF({S}>0,"S ","")&IF({D}>0,"Đ ","")&IF({N}>0,"CA",""))&IF({to}<>{T}!$B{r}," ("&{to}&")","")))',
+                f(11, True), CENTER, border=BOX)
+            sS.append(f"({S}>0)"); sD.append(f"({D}>0)"); sN.append(f"({N}>0)")
+            sK.append(f'(({to}="KHO")*({tot}>0))'); sB.append(f'(({to}="BX")*({tot}>0))'); sX.append(f"({tot}=0)")
+        for col, terms in zip("LMNOPQ", (sS, sD, sN, sK, sB, sX)):
+            put(ws, f"{col}{r}", f'=IF({nm}="","",' + "+".join(terms) + ")", f(11, True), CENTER, border=BOX)
+        ws.row_dimensions[r].height = 17
+    tr = DS1 + 1
+    labels = [("Số người Ca Sáng", "*S*"), ("Số người Ca Đêm", "*Đ*"), ("Số người Nghỉ CA", "*CA*"), ("Không có lịch", "–")]
+    for k, (lab, crit) in enumerate(labels):
+        r = tr + k
+        ws.merge_cells(f"A{r}:D{r}")
+        put(ws, f"A{r}", lab, f(11, True), Alignment(horizontal="right", vertical="center"), C_SUB, BOX)
+        for c in DAYCOLS:
+            put(ws, f"{c}{r}", f'=COUNTIF({c}${DS0}:{c}${DS1},"{crit}")', f(11, True), CENTER, C_SUB, BOX)
+    for col in "LMNOPQ":
+        put(ws, f"{col}{tr}", f"=SUM({col}{DS0}:{col}{DS1})", f(11, True), CENTER, C_SUB, BOX)
+    ws.merge_cells(f"A{tr + 5}:Q{tr + 5}")
+    put(ws, f"A{tr + 5}", "Ký hiệu:  S = Ca sáng   |   Đ = Ca đêm   |   CA = Nghỉ ca / nghỉ phép   |   – = không có trong lịch   |   (BX) / (KHO) = ngày đó làm ở tổ khác",
+        f(10, i=True), LEFT)
+    rng = f"E{DS0}:K{DS1}"
+    cf = [
+        (f'(ISNUMBER(FIND("S",E{DS0}))+ISNUMBER(FIND("Đ",E{DS0}))+ISNUMBER(FIND("CA",E{DS0})))>1', "FFC000"),
+        (f'E{DS0}="–"', "FFFF99"),
+        (f'ISNUMBER(FIND("CA",E{DS0}))', "FCE4D6"),
+        (f'ISNUMBER(FIND("(",E{DS0}))', "DDEBF7"),
+    ]
+    for formula, col in cf:
+        ws.conditional_formatting.add(rng, FormulaRule(formula=[formula],
+            fill=PatternFill("solid", fgColor=col, bgColor=col), stopIfTrue=True))
+    ws.freeze_panes = "E5"
+    ws.print_area = f"A1:Q{tr + 5}"
+    ws.print_title_rows = "3:4"
+    ws.page_setup.paperSize = 9; ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_margins.left = ws.page_margins.right = 0.3
+    ws.page_margins.top = ws.page_margins.bottom = 0.4
+    ws.print_options.horizontalCentered = True
+    ws.oddFooter.center.text = f"Tổng hợp tuần {VERSION} - Trang &P/&N"
+    ws.sheet_view.showGridLines = False
+
+
+def khoa(ws):
+    ws.protection.sheet = True
+    ws.protection.objects = True
+    ws.protection.scenarios = True
+    ws.protection.formatColumns = False
+
+
+def nut_bam(wb):
+    """Vi tri cac nut (px). Nut khong in."""
+    from xlsm_tool import cell_xy
+    BL, RD, GR, OR = "1F4E78", "C00000", "375623", "BF8F00"
+    btn = {}
+    # LICH KHO: hang 2, tu cot B
+    ws = wb[SH_K]; x, y = cell_xy(ws, "B", 2)
+    h = int(round((ws.row_dimensions[2].height or 15) * 96 / 72)) - 4
+    specs = [("IN CẢ TUẦN", "InCaTuan", BL, 220), ("IN 1 NGÀY", "In1Ngay", BL, 190),
+             ("IN LỊCH", "InLich", GR, 140), ("TUẦN MỚI", "TuanMoi", RD, 170)]
+    lst = []; xx = x + 4
+    for t, m, c, w in specs:
+        lst.append(dict(x=xx, y=y + 3, w=w, h=h - 2, text=t, macro=m, color=c, size=20)); xx += w + 8
+    btn[SH_K] = lst
+    # LICH BOC XEP: hang 2, cot B-D (chu nho)
+    ws = wb[SH_B]; x, y = cell_xy(ws, "A", 2)
+    h = int(round((ws.row_dimensions[2].height or 15) * 96 / 72)) - 4
+    lst = []; xx = x + 4
+    for t, m, c, w in [("IN CẢ TUẦN", "InCaTuan", BL, 100), ("IN 1 NGÀY", "In1Ngay", BL, 90), ("IN LỊCH", "InLich", GR, 75)]:
+        lst.append(dict(x=xx, y=y + 2, w=w, h=h, text=t, macro=m, color=c, size=10)); xx += w + 5
+    btn[SH_B] = lst
+    # PHIEU + TONG HOP: cot ben phai, xep doc
+    for sh, col in ((SH_PK, "H"), (SH_PB, "H"), (SH_TH, "S")):
+        ws = wb[sh]; x, y = cell_xy(ws, col, 1)
+        specs = [("IN CẢ TUẦN", "InCaTuan", BL), ("IN 1 NGÀY", "In1Ngay", BL),
+                 ("IN TỔNG HỢP", "InTongHop", GR), ("IN LỊCH", "InLich", GR), ("TUẦN MỚI", "TuanMoi", RD)]
+        lst = []; yy = y + 6
+        for t, m, c in specs:
+            lst.append(dict(x=x + 6, y=yy, w=150, h=34, text=t, macro=m, color=c, size=12)); yy += 42
+        btn[sh] = lst
+    return btn
+
+
 def main(old_kho, old_bx, lich_kho, lich_bx, out):
+    import os, tempfile
+    from xlsm_tool import make_xlsm
+    here = os.path.dirname(os.path.abspath(__file__))
     wbk = openpyxl.load_workbook(lich_kho)
     src_k = wbk[TEMPLATE_SHEET]
     src_b = openpyxl.load_workbook(lich_bx)[TEMPLATE_SHEET]
@@ -399,18 +535,30 @@ def main(old_kho, old_bx, lich_kho, lich_bx, out):
     wb.loaded_theme = wbk.loaded_theme   # giu mau theo file goc
     hd = wb.active; hd.title = "HUONG DAN"
     wsd = wb.create_sheet(SH_DS); wk = wb.create_sheet(SH_K); wbx = wb.create_sheet(SH_B)
-    pk = wb.create_sheet(SH_PK); pb = wb.create_sheet(SH_PB); tt = wb.create_sheet(SH_T)
+    pk = wb.create_sheet(SH_PK); pb = wb.create_sheet(SH_PB); th = wb.create_sheet(SH_TH)
+    tt = wb.create_sheet(SH_T)
     lam_lich(src_k, wk, SH_K, "KHO"); lam_lich(src_b, wbx, SH_B, "BỐC XẾP")
     ds = lam_ds_data(old_kho, old_bx, doc_lich(wk, SH_K), doc_lich(wbx, SH_B))
     sheet_hd(hd); sheet_ds(wsd, ds); sheet_tt(tt)
-    sheet_phieu(pk, "KHO", "Kho"); sheet_phieu(pb, "BX", "Nhóm BX")
-    for w, col in ((hd, "7F7F7F"), (wsd, "70AD47"), (wk, "FFC000"), (wbx, "FFC000"), (pk, "1F4E78"), (pb, "1F4E78")):
+    sheet_phieu(pk, "KHO", "Kho"); sheet_phieu(pb, "BX", "Nhóm BX"); sheet_th(th)
+    for w in (pk, pb):
+        w.column_dimensions["H"].width = 24
+    th.column_dimensions["S"].width = 24
+    for w in (pk, pb, th):
+        khoa(w)
+    for w, col in ((hd, "7F7F7F"), (wsd, "70AD47"), (wk, "FFC000"), (wbx, "FFC000"), (pk, "1F4E78"), (pb, "1F4E78"), (th, "375623")):
         w.sheet_properties.tabColor = col
     wb.active = 2
     for w in wb.worksheets:
         w.sheet_view.tabSelected = (w is wk)
     wb.calculation.fullCalcOnLoad = True
-    wb.save(out)
+    tmpd = tempfile.mkdtemp()
+    tmpx = os.path.join(tmpd, "tam.xlsx")
+    wb.save(tmpx)
+    vba = os.path.join(tmpd, "vbaProject.bin")
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(here, "lo_vba.py"), os.path.join(here, "BaoCao.bas"), vba], check=True)
+    make_xlsm(tmpx, vba, nut_bam(wb), wb, out)
     print("OK", out, "nguoi:", len(ds))
     for p in ds:
         print("  ", p)
