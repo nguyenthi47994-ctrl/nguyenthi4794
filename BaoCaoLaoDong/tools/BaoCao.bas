@@ -1,5 +1,5 @@
 Option Explicit
-' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.1 =====
+' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.2 =====
 ' File nguon UTF-8. Chu co dau chi duoc viet trong V("...") -> luc tao file se doi sang ma \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau).
 
@@ -77,6 +77,15 @@ Private Function SS(ByVal v As Variant) As String
         SS = CStr(v)
     End If
 End Function
+
+' Mo khoa / khoa lai sheet (khong mat khau) - nut chay toan quyen
+Private Sub MoKhoa(ByVal ws As Worksheet)
+    If ws.ProtectContents Then ws.Unprotect
+End Sub
+
+Private Sub Khoa(ByVal ws As Worksheet)
+    ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True
+End Sub
 
 '@@HOI_BEGIN
 Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
@@ -196,18 +205,17 @@ Private Function CheDoXem() As Boolean
 End Function
 
 Private Sub InMotKhoi(ByVal tenSheet As String, ByVal idx As Long, ByVal xem As Boolean)
-    Dim ws As Worksheet, cu As String, r0 As Long, khoa As Boolean
+    Dim ws As Worksheet, cu As String, r0 As Long
     Set ws = ThisWorkbook.Worksheets(tenSheet)
     r0 = 1 + idx * BLK
-    khoa = ws.ProtectContents
-    If khoa Then ws.Unprotect
+    MoKhoa ws
     cu = ws.PageSetup.PrintArea
     On Error GoTo XONG
     ws.PageSetup.PrintArea = "$A$" & r0 & ":$F$" & (r0 + BLK - 1)
     ws.PrintOut Preview:=xem
 XONG:
     ws.PageSetup.PrintArea = cu
-    If khoa Then ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True
+    Khoa ws
 End Sub
 
 Private Sub InPhieu(ByVal toIdx As Integer, ByVal ngay As Integer)
@@ -308,6 +316,7 @@ Private Sub XoaDong(ByVal r As Long)
     End If
     msg = msg & V("\nYES = X\u00F3a        NO = Kh\u00F4ng x\u00F3a")
     If Hoi(msg, V("X\u00D3A NH\u00C2N S\u1EF0"), MB_YESNO Or MB_ICONWARNING Or MB_DEFBUTTON2) <> IDYES Then Exit Sub
+    MoKhoa ws
     ' dong cuoi cung dang co du lieu
     Dim cuoi As Long
     cuoi = r
@@ -321,46 +330,33 @@ Private Sub XoaDong(ByVal r As Long)
         Next c
     Next i
     ws.Range(ws.Cells(cuoi, 2), ws.Cells(cuoi, 5)).ClearContents
+    Khoa ws
     Application.Calculate
     Hoi V("\u0110\u00E3 x\u00F3a:  ") & ht & "  (" & ten & ")" & V("\n\nNh\u1EEFng ng\u01B0\u1EDDi b\u00EAn d\u01B0\u1EDBi \u0111\u00E3 \u0111\u01B0\u1EE3c d\u1ED3n l\u00EAn."), V("X\u00D3A NH\u00C2N S\u1EF0"), MB_OK Or MB_ICONINFO
 End Sub
 
 ' ---------- tuan moi ----------
 Public Sub TuanMoi()
-    Dim wk As Worksheet, wb As Worksheet, d0 As Date, r As Long
-    Dim thuMuc As String, f As String, sep As String
+    Dim wk As Worksheet, wb As Worksheet, d0 As Date
     Set wk = ThisWorkbook.Worksheets(SH_LK)
     Set wb = ThisWorkbook.Worksheets(SH_LB)
     If Not CoNgay() Then Exit Sub
-    If ThisWorkbook.Path = "" Then
-        Hoi V("H\u00E3y L\u01AFU file tr\u01B0\u1EDBc (File > Save As) r\u1ED3i b\u1EA5m l\u1EA1i."), V("TU\u1EA6N M\u1EDAI"), MB_OK Or MB_ICONWARNING
-        Exit Sub
-    End If
     d0 = wk.Range("E4").Value
-    r = Hoi(V("\u25B6  CHUY\u1EC2N SANG TU\u1EA6N M\u1EDAI\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\nTu\u1EA7n m\u1EDBi:  ") & Format(d0 + 7, "dd/mm/yyyy") & V("  \u2192  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
-        V("Tr\u01B0\u1EDBc khi \u0111\u1ED5i, tu\u1EA7n c\u0169 \u0111\u01B0\u1EE3c L\u01AFU 1 B\u1EA2N SAO v\u00E0o th\u01B0 m\u1EE5c SaoLuu.\n\n") & _
-        V("YES     =  X\u00D3A H\u1EBET T\u00CAN tu\u1EA7n c\u0169  (g\u00F5 l\u1ECBch m\u1EDBi t\u1EEB \u0111\u1EA7u)\nNO      =  GI\u1EEE T\u00CAN tu\u1EA7n c\u0169  (ch\u1EC9 s\u1EEDa ch\u1ED7 thay \u0111\u1ED5i)\nCANCEL  =  H\u1EE7y, kh\u00F4ng l\u00E0m g\u00EC"), V("TU\u1EA6N M\u1EDAI"), MB_YESNOCANCEL Or MB_ICONQUESTION)
-    If r <> IDYES And r <> IDNO Then Exit Sub
-    sep = Application.PathSeparator
-    thuMuc = ThisWorkbook.Path & sep & "SaoLuu"
-    On Error GoTo LOI
-    If Dir(thuMuc, vbDirectory) = "" Then MkDir thuMuc
-    f = thuMuc & sep & "BaoCao_" & Format(d0, "dd-mm-yyyy") & "_den_" & Format(d0 + 6, "dd-mm-yyyy") & ".xlsm"
-    ThisWorkbook.SaveCopyAs f
-    On Error GoTo 0
-    If r = IDYES Then
-        wk.Range(VUNG_LK).ClearContents
-        wb.Range(VUNG_LB).ClearContents
-    End If
+    If Hoi(V("\u25B6  CHUY\u1EC2N SANG TU\u1EA6N M\u1EDAI\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\nTu\u1EA7n c\u0169:   ") & Format(d0, "dd/mm") & V("  \u2192  ") & Format(d0 + 6, "dd/mm/yyyy") & vbCrLf & _
+           V("Tu\u1EA7n m\u1EDBi:  ") & Format(d0 + 7, "dd/mm") & V("  \u2192  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
+           V("M\u00E1y s\u1EBD X\u00D3A H\u1EBET T\u00CAN trong L\u1ECACH KHO v\u00E0 L\u1ECACH B\u1ED0C X\u1EBEP\n\u0111\u1EC3 Thi g\u00F5 l\u1ECBch tu\u1EA7n m\u1EDBi.\n(Danh s\u00E1ch nh\u00E2n s\u1EF1, c\u00F4ng vi\u1EC7c, gi\u1EDD ca gi\u1EEF nguy\u00EAn)\n\nYES  =  X\u00F3a t\u00EAn v\u00E0 sang tu\u1EA7n m\u1EDBi\nNO   =  H\u1EE7y, kh\u00F4ng l\u00E0m g\u00EC"), _
+           V("TU\u1EA6N M\u1EDAI"), MB_YESNO Or MB_ICONQUESTION Or MB_DEFBUTTON2) <> IDYES Then Exit Sub
+    MoKhoa wk
+    MoKhoa wb
+    wk.Range(VUNG_LK).ClearContents
+    wb.Range(VUNG_LB).ClearContents
     wk.Range("E4").Value = d0 + 7
+    Khoa wk
+    Khoa wb
     Application.Calculate
-    ThisWorkbook.Save
     wk.Activate
-    Hoi V("\u2714  \u0110\u00C3 XONG\n\nTu\u1EA7n m\u1EDBi:  ") & Format(d0 + 7, "dd/mm/yyyy") & V("  \u2192  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
-        V("B\u1EA3n sao tu\u1EA7n c\u0169:\n") & f, V("TU\u1EA6N M\u1EDAI"), MB_OK Or MB_ICONINFO
-    Exit Sub
-LOI:
-    Hoi V("KH\u00D4NG l\u01B0u \u0111\u01B0\u1EE3c b\u1EA3n sao, ch\u01B0a \u0111\u1ED5i g\u00EC c\u1EA3.\n\nL\u1ED7i: ") & Err.Description, V("TU\u1EA6N M\u1EDAI"), MB_OK Or MB_ICONERROR
+    Hoi V("\u2714  \u0110\u00C3 XONG\n\nTu\u1EA7n m\u1EDBi:  ") & Format(d0 + 7, "dd/mm") & V("  \u2192  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
+        V("H\u00E3y g\u00F5 l\u1ECBch m\u1EDBi v\u00E0o L\u1ECACH KHO v\u00E0 L\u1ECACH B\u1ED0C X\u1EBEP.\nG\u00F5 xong nh\u1EDB b\u1EA5m Ctrl + S \u0111\u1EC3 l\u01B0u file."), V("TU\u1EA6N M\u1EDAI"), MB_OK Or MB_ICONINFO
 End Sub
 
 ' ---------- 24 nut in tren BANG IN PHIEU (tu sinh) ----------

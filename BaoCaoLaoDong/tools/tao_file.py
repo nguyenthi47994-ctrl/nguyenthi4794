@@ -14,7 +14,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.pagebreak import Break
 from openpyxl.utils import get_column_letter as CL
 
-VERSION = "v2.1"
+VERSION = "v2.2"
 TEMPLATE_SHEET = "30.11"
 FONT = "Times New Roman"
 DS0, DS1 = 5, 64                      # danh sach 60 nguoi
@@ -241,7 +241,7 @@ def sheet_hd(ws):
         "MỤC TIÊU: gõ lịch 1 lần → ra phiếu báo lao động 7 ngày cho cả Kho và Bốc Xếp.",
         "",
         "HÀNG TUẦN CHỈ CẦN 3 BƯỚC:",
-        "   1. LICH KHO: gõ ngày THỨ HAI vào ô vàng E4 (LICH BOC XEP tự theo). Hoặc bấm nút TUẦN MỚI.",
+        "   1. Bấm nút TUẦN MỚI: máy xóa hết tên tuần cũ và đổi sang tuần sau (hoặc gõ ngày THỨ HAI vào ô vàng E4 của LICH KHO).",
         "   2. Gõ / chọn tên vào LICH KHO và LICH BOC XEP như form cũ. MỖI Ô CHỈ 1 TÊN.",
         "   3. Sheet IN PHIEU: chọn chế độ (ô vàng) → bấm nút IN theo tổ và ngày.",
         "",
@@ -263,7 +263,10 @@ def sheet_hd(ws):
         "   - Cột L (CA, không in): Sáng / Đêm / Nghỉ cho từng dòng việc.",
         "",
         "Mở file phải bấm 'Enable Content' (Bật nội dung) thì nút mới chạy. Nút không hiện khi in.",
-        "Sheet IN PHIEU, PHIEU, TONG HOP TUAN được KHÓA (không mật khẩu). Mở khóa: Review > Unprotect Sheet.",
+        "TOÀN BỘ FILE ĐƯỢC KHÓA (không mật khẩu): chỉ gõ được vào ô tên trong 2 sheet LICH, ô ngày E4,",
+        "ô chế độ in, và bảng DANH SACH. Các nút bấm vẫn chạy đầy đủ.",
+        "Muốn sửa chỗ khác (công việc, giờ ca, cột CA): Review > Unprotect Sheet, sửa xong Protect Sheet lại.",
+        "Gõ lịch xong nhớ bấm Ctrl + S để lưu.",
     ]
     for i, t in enumerate(lines):
         put(ws, f"B{4 + i}", t, f(13, t.isupper() or t.split(":")[0].isupper()), LEFT)
@@ -720,7 +723,19 @@ def main(old_kho, old_bx, lich_kho, lich_bx, out):
     wsd.column_dimensions["F"].width = 3; wsd.column_dimensions["G"].width = 30
     for w in (wi, wsd, pk, pb, th, hd):
         fix_merged_borders(w)
-    for w in (wi, pk, pb, th):
+    # khoa toan bo (khong mat khau), chi mo o nhap lieu
+    from openpyxl.styles import Protection
+    MO = Protection(locked=False)
+    wi["C4"].protection = MO
+    wk["E4"].protection = MO
+    for ws_, (r0, r1, _) in ((wk, LAYOUT[SH_K]), (wbx, LAYOUT[SH_B])):
+        for r in range(r0, r1 + 1):
+            for c in DAYCOLS:
+                ws_[f"{c}{r}"].protection = MO
+    for r in range(DS0, DS1 + 1):
+        for c in "BCDE":
+            wsd[f"{c}{r}"].protection = MO
+    for w in (wi, wk, wbx, wsd, pk, pb, th, hd, tt):
         khoa(w)
     for w, col in ((wi, "C00000"), (hd, "7F7F7F"), (wsd, "70AD47"), (wk, "FFC000"), (wbx, "FFC000"),
                    (pk, "1F4E78"), (pb, "1F4E78"), (th, "375623")):

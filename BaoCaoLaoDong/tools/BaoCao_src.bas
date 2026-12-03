@@ -1,5 +1,5 @@
 Option Explicit
-' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.1 =====
+' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.2 =====
 ' File nguon UTF-8. Chu co dau chi duoc viet trong V("...") -> luc tao file se doi sang ma \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau).
 
@@ -77,6 +77,15 @@ Private Function SS(ByVal v As Variant) As String
         SS = CStr(v)
     End If
 End Function
+
+' Mo khoa / khoa lai sheet (khong mat khau) - nut chay toan quyen
+Private Sub MoKhoa(ByVal ws As Worksheet)
+    If ws.ProtectContents Then ws.Unprotect
+End Sub
+
+Private Sub Khoa(ByVal ws As Worksheet)
+    ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True
+End Sub
 
 '@@HOI_BEGIN
 Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
@@ -196,18 +205,17 @@ Private Function CheDoXem() As Boolean
 End Function
 
 Private Sub InMotKhoi(ByVal tenSheet As String, ByVal idx As Long, ByVal xem As Boolean)
-    Dim ws As Worksheet, cu As String, r0 As Long, khoa As Boolean
+    Dim ws As Worksheet, cu As String, r0 As Long
     Set ws = ThisWorkbook.Worksheets(tenSheet)
     r0 = 1 + idx * BLK
-    khoa = ws.ProtectContents
-    If khoa Then ws.Unprotect
+    MoKhoa ws
     cu = ws.PageSetup.PrintArea
     On Error GoTo XONG
     ws.PageSetup.PrintArea = "$A$" & r0 & ":$F$" & (r0 + BLK - 1)
     ws.PrintOut Preview:=xem
 XONG:
     ws.PageSetup.PrintArea = cu
-    If khoa Then ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True
+    Khoa ws
 End Sub
 
 Private Sub InPhieu(ByVal toIdx As Integer, ByVal ngay As Integer)
@@ -308,6 +316,7 @@ Private Sub XoaDong(ByVal r As Long)
     End If
     msg = msg & V("\nYES = Xóa        NO = Không xóa")
     If Hoi(msg, V("XÓA NHÂN SỰ"), MB_YESNO Or MB_ICONWARNING Or MB_DEFBUTTON2) <> IDYES Then Exit Sub
+    MoKhoa ws
     ' dong cuoi cung dang co du lieu
     Dim cuoi As Long
     cuoi = r
@@ -321,46 +330,33 @@ Private Sub XoaDong(ByVal r As Long)
         Next c
     Next i
     ws.Range(ws.Cells(cuoi, 2), ws.Cells(cuoi, 5)).ClearContents
+    Khoa ws
     Application.Calculate
     Hoi V("Đã xóa:  ") & ht & "  (" & ten & ")" & V("\n\nNhững người bên dưới đã được dồn lên."), V("XÓA NHÂN SỰ"), MB_OK Or MB_ICONINFO
 End Sub
 
 ' ---------- tuan moi ----------
 Public Sub TuanMoi()
-    Dim wk As Worksheet, wb As Worksheet, d0 As Date, r As Long
-    Dim thuMuc As String, f As String, sep As String
+    Dim wk As Worksheet, wb As Worksheet, d0 As Date
     Set wk = ThisWorkbook.Worksheets(SH_LK)
     Set wb = ThisWorkbook.Worksheets(SH_LB)
     If Not CoNgay() Then Exit Sub
-    If ThisWorkbook.Path = "" Then
-        Hoi V("Hãy LƯU file trước (File > Save As) rồi bấm lại."), V("TUẦN MỚI"), MB_OK Or MB_ICONWARNING
-        Exit Sub
-    End If
     d0 = wk.Range("E4").Value
-    r = Hoi(V("▶  CHUYỂN SANG TUẦN MỚI\n────────────────────────────\n\nTuần mới:  ") & Format(d0 + 7, "dd/mm/yyyy") & V("  →  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
-        V("Trước khi đổi, tuần cũ được LƯU 1 BẢN SAO vào thư mục SaoLuu.\n\n") & _
-        V("YES     =  XÓA HẾT TÊN tuần cũ  (gõ lịch mới từ đầu)\nNO      =  GIỮ TÊN tuần cũ  (chỉ sửa chỗ thay đổi)\nCANCEL  =  Hủy, không làm gì"), V("TUẦN MỚI"), MB_YESNOCANCEL Or MB_ICONQUESTION)
-    If r <> IDYES And r <> IDNO Then Exit Sub
-    sep = Application.PathSeparator
-    thuMuc = ThisWorkbook.Path & sep & "SaoLuu"
-    On Error GoTo LOI
-    If Dir(thuMuc, vbDirectory) = "" Then MkDir thuMuc
-    f = thuMuc & sep & "BaoCao_" & Format(d0, "dd-mm-yyyy") & "_den_" & Format(d0 + 6, "dd-mm-yyyy") & ".xlsm"
-    ThisWorkbook.SaveCopyAs f
-    On Error GoTo 0
-    If r = IDYES Then
-        wk.Range(VUNG_LK).ClearContents
-        wb.Range(VUNG_LB).ClearContents
-    End If
+    If Hoi(V("▶  CHUYỂN SANG TUẦN MỚI\n────────────────────────────\n\nTuần cũ:   ") & Format(d0, "dd/mm") & V("  →  ") & Format(d0 + 6, "dd/mm/yyyy") & vbCrLf & _
+           V("Tuần mới:  ") & Format(d0 + 7, "dd/mm") & V("  →  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
+           V("Máy sẽ XÓA HẾT TÊN trong LỊCH KHO và LỊCH BỐC XẾP\nđể Thi gõ lịch tuần mới.\n(Danh sách nhân sự, công việc, giờ ca giữ nguyên)\n\nYES  =  Xóa tên và sang tuần mới\nNO   =  Hủy, không làm gì"), _
+           V("TUẦN MỚI"), MB_YESNO Or MB_ICONQUESTION Or MB_DEFBUTTON2) <> IDYES Then Exit Sub
+    MoKhoa wk
+    MoKhoa wb
+    wk.Range(VUNG_LK).ClearContents
+    wb.Range(VUNG_LB).ClearContents
     wk.Range("E4").Value = d0 + 7
+    Khoa wk
+    Khoa wb
     Application.Calculate
-    ThisWorkbook.Save
     wk.Activate
-    Hoi V("✔  ĐÃ XONG\n\nTuần mới:  ") & Format(d0 + 7, "dd/mm/yyyy") & V("  →  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
-        V("Bản sao tuần cũ:\n") & f, V("TUẦN MỚI"), MB_OK Or MB_ICONINFO
-    Exit Sub
-LOI:
-    Hoi V("KHÔNG lưu được bản sao, chưa đổi gì cả.\n\nLỗi: ") & Err.Description, V("TUẦN MỚI"), MB_OK Or MB_ICONERROR
+    Hoi V("✔  ĐÃ XONG\n\nTuần mới:  ") & Format(d0 + 7, "dd/mm") & V("  →  ") & Format(d0 + 13, "dd/mm/yyyy") & vbCrLf & vbCrLf & _
+        V("Hãy gõ lịch mới vào LỊCH KHO và LỊCH BỐC XẾP.\nGõ xong nhớ bấm Ctrl + S để lưu file."), V("TUẦN MỚI"), MB_OK Or MB_ICONINFO
 End Sub
 
 ' ---------- 24 nut in tren BANG IN PHIEU (tu sinh) ----------
