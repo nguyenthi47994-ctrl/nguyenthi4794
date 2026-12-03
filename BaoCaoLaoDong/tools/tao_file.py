@@ -14,7 +14,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.pagebreak import Break
 from openpyxl.utils import get_column_letter as CL
 
-VERSION = "v2.0"
+VERSION = "v2.1"
 TEMPLATE_SHEET = "30.11"
 FONT = "Times New Roman"
 DS0, DS1 = 5, 64                      # danh sach 60 nguoi

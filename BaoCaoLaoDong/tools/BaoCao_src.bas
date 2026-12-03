@@ -1,5 +1,5 @@
 Option Explicit
-' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.0 =====
+' ===== BAO CAO LAO DONG - KHO + BOC XEP - macro v2.1 =====
 ' File nguon UTF-8. Chu co dau chi duoc viet trong V("...") -> luc tao file se doi sang ma \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau).
 
@@ -36,13 +36,25 @@ Private Const IDYES As Long = 6
 Private Const IDNO As Long = 7
 
 ' ---------- ham phu ----------
+' Doi 4 ky tu hex (vd "1EA1") ra so, tu tinh tay - khong phu thuoc CLng/Val
+Private Function Hex4(ByVal h As String) As Long
+    Dim k As Long, n As Long, d As Long
+    For k = 1 To Len(h)
+        d = InStr(1, "0123456789ABCDEF", UCase$(Mid$(h, k, 1))) - 1
+        If d < 0 Then d = 0
+        n = n * 16 + d
+    Next k
+    If n > 32767 Then n = n - 65536
+    Hex4 = n
+End Function
+
 Private Function V(ByVal s As String) As String
     Dim i As Long, kq As String, c As String
     i = 1
     Do While i <= Len(s)
         c = Mid$(s, i, 1)
         If c = "\" And Mid$(s, i + 1, 1) = "u" Then
-            kq = kq & ChrW(CLng("&H" & Mid$(s, i + 2, 4) & "&"))
+            kq = kq & ChrW(Hex4(Mid$(s, i + 2, 4)))
             i = i + 6
         ElseIf c = "\" And Mid$(s, i + 1, 1) = "n" Then
             kq = kq & vbCrLf
@@ -53,6 +65,17 @@ Private Function V(ByVal s As String) As String
         End If
     Loop
     V = kq
+End Function
+
+' Doi gia tri o thanh chu, o bi loi (#N/A...) thi tra ve rong - tranh loi Type mismatch
+Private Function SS(ByVal v As Variant) As String
+    If IsError(v) Then
+        SS = ""
+    ElseIf IsEmpty(v) Or IsNull(v) Then
+        SS = ""
+    Else
+        SS = CStr(v)
+    End If
 End Function
 
 '@@HOI_BEGIN
@@ -86,7 +109,7 @@ End Function
 Private Function DemCot(ByVal rg As Range, ByVal ds As Range) As Long
     Dim c As Range, s As String, n As Long
     For Each c In rg.Cells
-        s = CStr(c.Value)
+        s = SS(c.Value)
         If s <> "" Then
             If Application.WorksheetFunction.CountIf(ds, s) = 0 Then n = n + 1
         End If
@@ -120,10 +143,10 @@ Private Function ThieuLich(ByVal idx As Long, ByVal toIdx As Integer, ByRef soNg
     cTo = 3 + idx * BW + 2
     cTong = 3 + idx * BW + 8
     For r = DS0 To DS1
-        ten = CStr(tt.Cells(r, 1).Value)
+        ten = SS(tt.Cells(r, 1).Value)
         If ten <> "" Then
-            If Val(CStr(tt.Cells(r, cTong).Value)) = 0 Then
-                toNgay = CStr(tt.Cells(r, cTo).Value)
+            If Val(SS(tt.Cells(r, cTong).Value)) = 0 Then
+                toNgay = SS(tt.Cells(r, cTo).Value)
                 If toIdx = 3 Or (toIdx = 1 And toNgay = "KHO") Or (toIdx = 2 And toNgay = "BX") Then
                     soNguoi = soNguoi + 1
                     If soNguoi <= 12 Then kq = kq & "      - " & ten & "  (" & toNgay & ")" & vbCrLf
@@ -169,7 +192,7 @@ Private Function KiemTraTruocKhiIn(ByVal toIdx As Integer, ByVal ngay As Integer
 End Function
 
 Private Function CheDoXem() As Boolean
-    CheDoXem = (InStr(1, CStr(ThisWorkbook.Worksheets(SH_IN).Range("C4").Value), "XEM", vbTextCompare) > 0)
+    CheDoXem = (InStr(1, SS(ThisWorkbook.Worksheets(SH_IN).Range("C4").Value), "XEM", vbTextCompare) > 0)
 End Function
 
 Private Sub InMotKhoi(ByVal tenSheet As String, ByVal idx As Long, ByVal xem As Boolean)
@@ -239,7 +262,7 @@ Public Sub ThemNhanSu()
     Dim ws As Worksheet, r As Long
     Set ws = ThisWorkbook.Worksheets(SH_DS)
     For r = DS0 To DS1
-        If Trim(CStr(ws.Cells(r, 2).Value)) = "" And Trim(CStr(ws.Cells(r, 3).Value)) = "" Then Exit For
+        If Trim(SS(ws.Cells(r, 2).Value)) = "" And Trim(SS(ws.Cells(r, 3).Value)) = "" Then Exit For
     Next r
     If r > DS1 Then
         Hoi V("Danh sách đã đủ 60 người, không còn dòng trống.\nHãy xóa bớt người đã nghỉ việc."), V("THÊM NHÂN SỰ"), MB_OK Or MB_ICONWARNING
@@ -271,15 +294,15 @@ End Sub
 Private Sub XoaDong(ByVal r As Long)
     Dim ws As Worksheet, ten As String, ht As String, n As Long, i As Long, c As Long, msg As String
     Set ws = ThisWorkbook.Worksheets(SH_DS)
-    ten = Trim(CStr(ws.Cells(r, 3).Value))
-    ht = Trim(CStr(ws.Cells(r, 2).Value))
+    ten = Trim(SS(ws.Cells(r, 3).Value))
+    ht = Trim(SS(ws.Cells(r, 2).Value))
     If ten = "" And ht = "" Then
         Hoi V("Dòng này đang trống, không có gì để xóa."), V("XÓA NHÂN SỰ"), MB_OK Or MB_ICONINFO
         Exit Sub
     End If
     n = DemTrongLich(ten)
     msg = V("➖  XÓA NHÂN SỰ NÀY?\n────────────────────────────\n\n") & _
-          V("Họ tên:      ") & ht & vbCrLf & V("Tên gọi:     ") & ten & vbCrLf & V("Tổ chính:    ") & CStr(ws.Cells(r, 4).Value) & vbCrLf
+          V("Họ tên:      ") & ht & vbCrLf & V("Tên gọi:     ") & ten & vbCrLf & V("Tổ chính:    ") & SS(ws.Cells(r, 4).Value) & vbCrLf
     If n > 0 Then
         msg = msg & vbCrLf & V("⚠  Tên này còn ") & n & V(" ô trong lịch tuần này.\n    Sau khi xóa, các ô đó tô ĐỎ và không được tính.\n")
     End If
@@ -289,7 +312,7 @@ Private Sub XoaDong(ByVal r As Long)
     Dim cuoi As Long
     cuoi = r
     For i = DS0 To DS1
-        If Trim(CStr(ws.Cells(i, 2).Value)) <> "" Or Trim(CStr(ws.Cells(i, 3).Value)) <> "" Then cuoi = i
+        If Trim(SS(ws.Cells(i, 2).Value)) <> "" Or Trim(SS(ws.Cells(i, 3).Value)) <> "" Then cuoi = i
     Next i
     ' don cac dong ben duoi len 1 dong
     For i = r To cuoi - 1
