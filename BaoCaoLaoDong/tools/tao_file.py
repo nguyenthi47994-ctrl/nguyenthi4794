@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Tao file BAO CAO LAO DONG tong hop Kho + Boc Xep (Excel 2016).
-Chay: python3 tao_file.py <kho.xlsm> <bx.xlsm> <file_ra.xlsx>
-Lay danh sach + lich mau tu 2 file cu cua Thi.
+"""Tao file BAO CAO LAO DONG tong hop Kho + Boc Xep (Excel 2016) - v1.1
+Chay: python3 tao_file.py <phieu_kho_cu.xlsm> <phieu_bx_cu.xlsm> <lich_kho.xlsx> <lich_bx.xlsx> <file_ra.xlsx>
+- 2 sheet LICH chep y chang form lich cua Thi (sheet tuan moi nhat).
+- Ho ten day du lay tu 2 phieu cu.
 """
-import sys, datetime
+import sys, re
+from copy import copy
+from collections import Counter
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.formatting.rule import FormulaRule
@@ -11,22 +14,23 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.pagebreak import Break
 from openpyxl.utils import get_column_letter as CL
 
-VERSION = "v1.0"
+VERSION = "v1.1"
+TEMPLATE_SHEET = "30.11"
 FONT = "Times New Roman"
-DS0, DS1 = 5, 64          # dong danh sach nhan su (60 nguoi)
-L0, L1 = 6, 45            # dong lich (40 dong viec)
-DAYCOLS = [CL(6 + d) for d in range(7)]   # F..L
-NROW = 30                 # so dong nguoi moi phieu
-BLK = 40                  # chieu cao 1 phieu
+DS0, DS1 = 5, 64                      # danh sach 60 nguoi
+DAYCOLS = [CL(5 + d) for d in range(7)]   # E..K
+CACOL = "L"
+NROW, BLK = 30, 40
 SH_DS, SH_K, SH_B = "DANH SACH", "LICH KHO", "LICH BOC XEP"
 SH_PK, SH_PB, SH_T = "PHIEU KHO", "PHIEU BOC XEP", "TINH TOAN"
+# vung lich: (dong dau, dong cuoi, dong bat dau NGHI)
+LAYOUT = {SH_K: (5, 32, 26), SH_B: (5, 21, 17)}
 THU = 'CHOOSE(WEEKDAY({d}),"Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy")'
 
 thin = Side(style="thin", color="555555")
 BOX = Border(left=thin, right=thin, top=thin, bottom=thin)
 C_HEAD = PatternFill("solid", fgColor="1F4E78")
 C_SUB = PatternFill("solid", fgColor="DDEBF7")
-C_IN = PatternFill("solid", fgColor="FFF2CC")
 CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
 LEFT = Alignment(horizontal="left", vertical="center", wrap_text=True)
 
@@ -50,61 +54,196 @@ def put(ws, ref, val, font=None, align=None, fill=None, border=None, fmt=None):
     return c
 
 
-# ---------------- doc file cu ----------------
-def val(ws, ref):
-    v = ws[ref].value
-    while isinstance(v, str) and v.startswith("=+"):
-        v = ws[v[2:]].value
-    if isinstance(v, str):
-        v = v.strip()
-    return v
+def clean_name(v):
+    """Bo phan ghi chu trong ( ) va khoang trang du."""
+    if not isinstance(v, str):
+        return v
+    v = re.sub(r"\(.*?\)", "", v)
+    v = re.sub(r"\s+", " ", v).strip()
+    return v or None
 
 
-def doc_cu(kho_path, bx_path):
-    wk = openpyxl.load_workbook(kho_path)
-    wb = openpyxl.load_workbook(bx_path)
-    pk, tk = wk["Kho"], wk["TS(Kho) "]
-    pb, tb = wb["FORMBOCXEP"], wb["BX"]
-    ds = []
-    seen = set()
-    for r in range(7, 27):
-        ds.append([val(tk, f"B{r}"), val(tk, f"C{r}"), "KHO", ""]); seen.add(val(tk, f"C{r}"))
-    for r in range(7, 19):
-        if val(tb, f"C{r}") in seen:
-            continue
-        ds.append([val(tb, f"B{r}"), val(tb, f"C{r}"), "BX", ""]); seen.add(val(tb, f"C{r}"))
-    ds.append(["Cường (chưa có họ tên)", "Cường", "BX", "Có trong lịch BX nhưng phiếu cũ thiếu"])
-    for p in ds:
-        if "ung" in (p[0] or "").lower().replace("ứ", "u"):
-            p[3] = p[3] or "Cung ứng"
+# ---------------- chep sheet form lich ----------------
+def copy_sheet(src, dst):
+    for row in src.iter_rows():
+        for c in row:
+            d = dst.cell(row=c.row, column=c.column)
+            d.value = c.value
+            if c.has_style:
+                d.font = copy(c.font); d.fill = copy(c.fill); d.border = copy(c.border)
+                d.alignment = copy(c.alignment); d.number_format = c.number_format
+                d.protection = copy(c.protection)
+    for m in src.merged_cells.ranges:
+        dst.merge_cells(str(m))
+    for k, cd in src.column_dimensions.items():
+        lo, hi = (cd.min or 1), (cd.max or cd.min or 1)
+        for ci in range(lo, min(hi, 30) + 1):
+            dst.column_dimensions[CL(ci)].width = cd.width
+            dst.column_dimensions[CL(ci)].hidden = cd.hidden
+    for r, rd in src.row_dimensions.items():
+        if rd.height is not None:
+            dst.row_dimensions[r].height = rd.height
+    ps, pd = src.page_setup, dst.page_setup
+    pd.orientation = ps.orientation; pd.paperSize = ps.paperSize or 9
+    pd.fitToWidth = ps.fitToWidth if ps.fitToWidth is not None else 1
+    pd.fitToHeight = ps.fitToHeight if ps.fitToHeight is not None else 1
+    pd.scale = ps.scale
+    dst.sheet_properties.pageSetUpPr.fitToPage = True
+    for a in ("left", "right", "top", "bottom", "header", "footer"):
+        setattr(dst.page_margins, a, getattr(src.page_margins, a))
+    dst.print_options.horizontalCentered = src.print_options.horizontalCentered
+    dst.print_area = src.print_area[0] if isinstance(src.print_area, list) else src.print_area
+    dst.freeze_panes = src.freeze_panes
+    dst.sheet_view.zoomScale = src.sheet_view.zoomScale
 
-    def lich(ws, r0, r1, cols, sang, dem):
-        rows = []
+
+def ca_cua_dong(ws, r, nghi0):
+    if r >= nghi0:
+        return "Nghỉ"
+    ref = f"C{r}"
+    for m in ws.merged_cells.ranges:
+        if ref in m:
+            ref = m.start_cell.coordinate
+            break
+    gv = ws[ref].value
+    try:
+        return "Sáng" if int(str(gv).strip()[:2]) < 12 else "Đêm"
+    except (ValueError, TypeError):
+        return "Đêm"
+
+
+def lam_lich(src, ws, sh, ten_to):
+    r0, r1, nghi0 = LAYOUT[sh]
+    copy_sheet(src, ws)
+    is_kho = sh == SH_K
+    # ngay: chi go E4 o LICH KHO
+    if not is_kho:
+        ws["E4"].value = f"={q(SH_K)}!E4"
+    for d in range(1, 7):
+        ws[f"{DAYCOLS[d]}4"].value = f"=$E$4+{d}"
+    # o ngay: moi o 1 ten -> bo gop o trong vung ngay
+    for m in list(ws.merged_cells.ranges):
+        if m.min_col <= 11 and m.max_col >= 5 and m.min_row <= r1 and m.max_row >= r0:
+            tl = ws.cell(m.min_row, m.min_col)
+            style = (copy(tl.font), copy(tl.fill), copy(tl.border), copy(tl.alignment))
+            ws.unmerge_cells(str(m))
+            for rr in range(m.min_row, m.max_row + 1):
+                for cc in range(m.min_col, m.max_col + 1):
+                    c = ws.cell(rr, cc)
+                    c.font, c.fill, c.border, c.alignment = (copy(x) for x in style)
+            print("  bo gop o:", m)
+    # lam sach ten trong o ngay
+    for r in range(r0, r1 + 1):
+        for c in DAYCOLS:
+            ws[f"{c}{r}"].value = clean_name(ws[f"{c}{r}"].value)
+    # bo cot M, N (danh sach cu) - an
+    for r in range(1, ws.max_row + 1):
+        for c in ("M", "N"):
+            if not isinstance(ws[f"{c}{r}"], openpyxl.cell.cell.MergedCell):
+                ws[f"{c}{r}"].value = None
+    # cot CA (ngoai vung in)
+    sz = ws["B3"].font.sz or 12
+    ws.column_dimensions[CACOL].width = 11 if not is_kho else 15
+    ws.merge_cells(f"{CACOL}3:{CACOL}4")
+    put(ws, f"{CACOL}3", "CA\n(không in)", f(max(10, sz - 4), True, "FFFFFF"), CENTER, C_HEAD, BOX)
+    ws[f"{CACOL}4"].border = BOX
+    for r in range(r0, r1 + 1):
+        put(ws, f"{CACOL}{r}", ca_cua_dong(src, r, nghi0), f(max(10, sz - 4), True), CENTER, border=BOX)
+    dv1 = DataValidation(type="list", formula1='"Sáng,Đêm,Nghỉ"', allow_blank=True)
+    ws.add_data_validation(dv1); dv1.add(f"{CACOL}{r0}:{CACOL}{r1}")
+    # chon ten tu DANH SACH (cho go tu do, sai thi to do)
+    dv2 = DataValidation(type="list", formula1=f"={q(SH_DS)}!$C${DS0}:$C${DS1}", allow_blank=True,
+                         showErrorMessage=False)
+    ws.add_data_validation(dv2); dv2.add(f"E{r0}:K{r1}")
+    # bo to mau cu, them to mau moi
+    ws.conditional_formatting = type(ws.conditional_formatting)()
+    rng = f"E{r0}:K{r1}"
+    ws.conditional_formatting.add(rng, FormulaRule(
+        formula=[f'AND(E{r0}<>"",COUNTIF({q(SH_DS)}!$C${DS0}:$C${DS1},E{r0})=0)'],
+        fill=PatternFill("solid", fgColor="FF7C80", bgColor="FF7C80"), font=Font(bold=True, color="FFFFFF"), stopIfTrue=True))
+    k0, k1, _ = LAYOUT[SH_K]; b0, b1, _ = LAYOUT[SH_B]
+    ws.conditional_formatting.add(rng, FormulaRule(
+        formula=[f'AND(E{r0}<>"",COUNTIF({q(SH_K)}!E${k0}:E${k1},E{r0})+COUNTIF({q(SH_B)}!E${b0}:E${b1},E{r0})>1)'],
+        fill=PatternFill("solid", fgColor="FFC000", bgColor="FFC000"), font=Font(bold=True), stopIfTrue=True))
+    ws.conditional_formatting.add(f"{CACOL}{r0}:{CACOL}{r1}", FormulaRule(
+        formula=[f'AND({CACOL}{r0}="",COUNTA($E{r0}:$K{r0})>0)'],
+        fill=PatternFill("solid", fgColor="FF7C80", bgColor="FF7C80")))
+    ws.conditional_formatting.add(f"{CACOL}{r0}:{CACOL}{r1}", FormulaRule(
+        formula=[f'{CACOL}{r0}="Nghỉ"'], fill=PatternFill("solid", fgColor="FCE4D6", bgColor="FCE4D6")))
+    ws.conditional_formatting.add(f"{CACOL}{r0}:{CACOL}{r1}", FormulaRule(
+        formula=[f'{CACOL}{r0}="Sáng"'], fill=PatternFill("solid", fgColor="FFF2CC", bgColor="FFF2CC")))
+    if is_kho:
+        ws["E4"].fill = PatternFill("solid", fgColor="FFFF00")
+
+
+def doc_lich(ws, sh):
+    r0, r1, nghi0 = LAYOUT[sh]
+    rows = []
+    for r in range(r0, r1 + 1):
+        rows.append((ws[f"{CACOL}{r}"].value, [ws[f"{c}{r}"].value for c in DAYCOLS]))
+    return rows
+
+
+# ---------------- danh sach ----------------
+def lam_ds_data(old_kho, old_bx, lk_rows, lb_rows):
+    full = {}
+    tk = openpyxl.load_workbook(old_kho)["TS(Kho) "]
+    tb = openpyxl.load_workbook(old_bx)["BX"]
+    order = []
+    for ws, r0, r1 in ((tk, 7, 26), (tb, 7, 18)):
         for r in range(r0, r1 + 1):
-            ca = "Sáng" if r in sang else ("Đêm" if r in dem else "Nghỉ")
-            rows.append([val(ws, f"B{r}"), val(ws, f"C{r}"), val(ws, f"D{r}"), ca,
-                         [val(ws, f"{c}{r}") for c in cols]])
-        return rows
-    lk = lich(pk, 5, 31, "EFGHIJK", {5, 6}, set(range(7, 25)))
-    lb = lich(pb, 5, 21, "EFGHIJK", {5}, set(range(6, 17)))
-    return ds, lk, lb
+            ten = clean_name(ws[f"C{r}"].value)
+            if ten and ten not in full:
+                full[ten] = (ws[f"B{r}"].value or "").strip()
+                order.append(ten)
+    cnt = {}
+    for to, rows in (("KHO", lk_rows), ("BX", lb_rows)):
+        for ca, names in rows:
+            for n in names:
+                if n and "-" not in n:
+                    cnt.setdefault(n, Counter())[to] += 1
+    for n in cnt:
+        if n not in full:
+            full[n] = ""
+            order.append(n)
+    ds = []
+    for n in order:
+        c = cnt.get(n)
+        if c:
+            to = "KHO" if c["KHO"] >= c["BX"] else "BX"
+        else:
+            to = None
+        note = ""
+        ht = full[n]
+        if re.search(r"cung\s*ứng", ht, re.I):
+            note = "Cung ứng"
+        if not ht:
+            ht = f"{n} (chưa có họ tên)"; note = "Thêm họ tên đầy đủ"
+        if to is None:
+            continue  # khong co lich tuan nay va khong biet to -> bo
+        if c and c["KHO"] and c["BX"]:
+            note = (note + "; " if note else "") + f"Tuần mẫu: Kho {c['KHO']} lần, BX {c['BX']} lần"
+        ds.append([ht, n, to, note])
+    ds.sort(key=lambda p: 0 if p[2] == "KHO" else 1)
+    return ds
 
 
 # ---------------- sheet HUONG DAN ----------------
 def sheet_hd(ws):
     ws.column_dimensions["A"].width = 4
-    ws.column_dimensions["B"].width = 110
+    ws.column_dimensions["B"].width = 115
     put(ws, "B2", f"BÁO CÁO LAO ĐỘNG TUẦN - KHO + BỐC XẾP  ({VERSION})", f(18, True, "1F4E78"))
     lines = [
-        "1. DANH SACH: nhập 1 lần. Cột TÊN GỌI phải KHÔNG TRÙNG (tô đỏ nếu trùng). Tổ chính: KHO hoặc BX.",
-        "2. LICH KHO: gõ ngày THỨ HAI đầu tuần vào ô vàng F2. 6 ngày sau tự nhảy (LICH BOC XEP dùng chung ngày này).",
-        "3. LICH KHO và LICH BOC XEP: gõ / dán tên gọi vào 7 cột ngày. Cột CA: Sáng / Đêm / Nghỉ (tự điền theo giờ vô, sửa được).",
-        "4. PHIEU KHO và PHIEU BOC XEP tự ra 7 phiếu cho 7 ngày (mỗi phiếu 1 trang A4). Không cần copy gì.",
-        "5. Người chuyển tổ: ngày nào tên nằm trong lịch tổ nào thì tự lên phiếu tổ đó.",
-        "6. Người không có trong lịch ngày đó: vẫn hiện ở phiếu tổ chính, dòng tô VÀNG để Thi kiểm.",
+        "1. DANH SACH: nhập 1 lần. Cột TÊN GỌI không được trùng (tô đỏ nếu trùng). Tổ chính: KHO hoặc BX.",
+        "2. LICH KHO: gõ ngày THỨ HAI vào ô vàng E4. Các ngày sau tự nhảy. LICH BOC XEP tự lấy cùng ngày.",
+        "3. Gõ / chọn tên vào lịch như form cũ. MỖI Ô CHỈ 1 TÊN, không ghi chú trong ô.",
+        "4. Cột L (CA, không in): Sáng / Đêm / Nghỉ cho từng dòng. Thêm dòng việc mới thì chọn CA cho dòng đó.",
+        "5. PHIEU KHO và PHIEU BOC XEP tự ra 7 phiếu cho 7 ngày (mỗi phiếu 1 trang A4).",
+        "6. Người chuyển tổ: ngày nào tên nằm trong lịch tổ nào thì tự lên phiếu tổ đó.",
+        "7. Người không có trong lịch ngày đó: vẫn hiện ở phiếu tổ chính, dòng tô VÀNG để kiểm.",
         "",
         "MÀU BÁO LỖI ở 2 sheet LICH:",
-        "   - ĐỎ: tên gõ sai, không có trong DANH SACH (phiếu sẽ không tính người này).",
+        "   - ĐỎ: tên không khớp DANH SACH (gõ sai, dư khoảng trắng, 2 tên 1 ô...). Phiếu KHÔNG tính ô này.",
         "   - CAM: 1 người bị xếp 2 chỗ trở lên trong cùng 1 ngày (tính cả 2 tổ).",
         "   - Cột CA đỏ: dòng có tên nhưng chưa chọn Sáng / Đêm / Nghỉ.",
         "",
@@ -116,8 +255,7 @@ def sheet_hd(ws):
 
 # ---------------- sheet DANH SACH ----------------
 def sheet_ds(ws, ds):
-    widths = {"A": 7, "B": 34, "C": 14, "D": 12, "E": 40}
-    for k, w in widths.items():
+    for k, w in {"A": 7, "B": 34, "C": 14, "D": 12, "E": 44}.items():
         ws.column_dimensions[k].width = w
     ws.merge_cells("A1:E1")
     put(ws, "A1", "DANH SÁCH NHÂN SỰ - TỔ TƯƠI SỐNG (KHO + BỐC XẾP)", f(16, True, "1F4E78"), CENTER)
@@ -136,7 +274,7 @@ def sheet_ds(ws, ds):
         put(ws, f"E{r}", p[3] or None, f(11), LEFT, border=BOX)
     dv = DataValidation(type="list", formula1='"KHO,BX"', allow_blank=True)
     ws.add_data_validation(dv); dv.add(f"D{DS0}:D{DS1}")
-    red = PatternFill("solid", fgColor="FF9999")
+    red = PatternFill("solid", fgColor="FF9999", bgColor="FF9999")
     ws.conditional_formatting.add(f"C{DS0}:C{DS1}", FormulaRule(
         formula=[f'AND(C{DS0}<>"",COUNTIF($C${DS0}:$C${DS1},C{DS0})>1)'], fill=red))
     ws.conditional_formatting.add(f"D{DS0}:D{DS1}", FormulaRule(
@@ -145,102 +283,6 @@ def sheet_ds(ws, ds):
     ws.page_setup.paperSize = 9
     ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_title_rows = "4:4"
-
-
-# ---------------- sheet LICH ----------------
-def sheet_lich(ws, ten_to, rows, is_kho):
-    widths = {"A": 5, "B": 30, "C": 8, "D": 8, "E": 8}
-    for k, w in widths.items():
-        ws.column_dimensions[k].width = w
-    for c in DAYCOLS:
-        ws.column_dimensions[c].width = 12
-    ws.merge_cells("A1:L1")
-    put(ws, "A1", f"PHÂN CÔNG NHÂN VIÊN {ten_to} - TỔ TƯƠI SỐNG - KHO VẬN", f(16, True, "1F4E78"), CENTER)
-    ws.row_dimensions[1].height = 26
-    ws.merge_cells("A2:E2")
-    put(ws, "A2", "Ngày THỨ HAI đầu tuần  →", f(13, True), Alignment(horizontal="right", vertical="center"))
-    if is_kho:
-        put(ws, "F2", datetime.date(2026, 11, 23), f(13, True, "C00000"), CENTER, C_IN, BOX, "dd/mm/yyyy")
-        ws.merge_cells("G2:L2")
-        put(ws, "G2", f'=IF(F2="","",IF(WEEKDAY(F2)<>2,"⚠ Ngày này không phải Thứ Hai!","Tuần: "&TEXT(F2,"dd/mm")&" đến "&TEXT(F2+6,"dd/mm/yyyy")))',
-            f(12, True, "C00000"), LEFT)
-    else:
-        put(ws, "F2", f"={q(SH_K)}!F2", f(13, True), CENTER, C_SUB, BOX, "dd/mm/yyyy")
-        ws.merge_cells("G2:L2")
-        put(ws, "G2", "(lấy theo LICH KHO, đổi ngày ở sheet LICH KHO)", f(11, i=True, color="7F7F7F"), LEFT)
-    for col, t in zip("ABCDE", ["STT", "CÔNG VIỆC", "Giờ vô", "Giờ về", "CA"]):
-        ws.merge_cells(f"{col}4:{col}5")
-        put(ws, f"{col}4", t, f(12, True, "FFFFFF"), CENTER, C_HEAD, BOX)
-        ws[f"{col}5"].border = BOX
-    for d, c in enumerate(DAYCOLS):
-        put(ws, f"{c}4", "=" + THU.format(d=f"$F$2+{d}"), f(12, True, "FFFFFF"), CENTER, C_HEAD, BOX)
-        put(ws, f"{c}5", f"=$F$2+{d}", f(12, True), CENTER, C_SUB, BOX, "dd/mm")
-    ws.row_dimensions[4].height = 20
-    for i, r in enumerate(range(L0, L1 + 1)):
-        put(ws, f"A{r}", f"=ROW()-{L0 - 1}", f(11, color="7F7F7F"), CENTER, border=BOX)
-        if i < len(rows):
-            job, gv, gr, ca, names = rows[i]
-            put(ws, f"B{r}", job, f(12), LEFT, border=BOX)
-            put(ws, f"C{r}", gv, f(11), CENTER, border=BOX)
-            put(ws, f"D{r}", gr, f(11), CENTER, border=BOX)
-            put(ws, f"E{r}", ca, f(12, True), CENTER, border=BOX)
-            for c, n in zip(DAYCOLS, names):
-                put(ws, f"{c}{r}", n, f(12), CENTER, border=BOX)
-        else:
-            for c in "BCD":
-                ws[f"{c}{r}"].border = BOX; ws[f"{c}{r}"].font = f(12)
-            ws[f"B{r}"].alignment = LEFT; ws[f"C{r}"].alignment = CENTER; ws[f"D{r}"].alignment = CENTER
-            put(ws, f"E{r}", f'=IFERROR(IF(C{r}="","",IF(VALUE(LEFT(C{r},2))<12,"Sáng","Đêm")),"")',
-                f(12, True), CENTER, border=BOX)
-            for c in DAYCOLS:
-                put(ws, f"{c}{r}", None, f(12), CENTER, border=BOX)
-    # dong tong
-    tr = L1 + 2
-    labels = [("Số người Ca Sáng", "Sáng"), ("Số người Ca Đêm", "Đêm"), ("Số người Nghỉ", "Nghỉ")]
-    for k, (lab, ca) in enumerate(labels):
-        r = tr + k
-        ws.merge_cells(f"A{r}:E{r}")
-        put(ws, f"A{r}", lab, f(12, True), Alignment(horizontal="right", vertical="center"), C_SUB, BOX)
-        for c in DAYCOLS:
-            put(ws, f"{c}{r}", f'=COUNTIFS($E${L0}:$E${L1},"{ca}",{c}${L0}:{c}${L1},"?*")',
-                f(12, True), CENTER, C_SUB, BOX)
-    if is_kho:
-        r = tr + 3
-        ws.merge_cells(f"A{r}:E{r}")
-        put(ws, f"A{r}", "Người trong DANH SACH chưa có lịch (cả 2 tổ)", f(12, True, "C00000"),
-            Alignment(horizontal="right", vertical="center"), C_IN, BOX)
-        for d, c in enumerate(DAYCOLS):
-            base = 3 + d * 8
-            put(ws, f"{c}{r}", f'=COUNTIFS({q(SH_T)}!$A${DS0}:$A${DS1},"?*",{q(SH_T)}!{CL(base)}${DS0}:{CL(base)}${DS1},0,{q(SH_T)}!{CL(base+1)}${DS0}:{CL(base+1)}${DS1},0)',
-                f(12, True, "C00000"), CENTER, C_IN, BOX)
-    # data validation
-    dv1 = DataValidation(type="list", formula1='"Sáng,Đêm,Nghỉ"', allow_blank=True)
-    ws.add_data_validation(dv1); dv1.add(f"E{L0}:E{L1}")
-    dv2 = DataValidation(type="list", formula1=f"={q(SH_DS)}!$C${DS0}:$C${DS1}", allow_blank=True,
-                         showErrorMessage=False)
-    ws.add_data_validation(dv2); dv2.add(f"F{L0}:L{L1}")
-    # to mau
-    rng = f"F{L0}:L{L1}"
-    ws.conditional_formatting.add(rng, FormulaRule(
-        formula=[f'AND(F{L0}<>"",COUNTIF({q(SH_DS)}!$C${DS0}:$C${DS1},F{L0})=0)'],
-        fill=PatternFill("solid", fgColor="FF7C80"), font=Font(bold=True, color="FFFFFF"), stopIfTrue=True))
-    ws.conditional_formatting.add(rng, FormulaRule(
-        formula=[f'AND(F{L0}<>"",COUNTIF({q(SH_K)}!F${L0}:F${L1},F{L0})+COUNTIF({q(SH_B)}!F${L0}:F${L1},F{L0})>1)'],
-        fill=PatternFill("solid", fgColor="FFC000"), font=Font(bold=True), stopIfTrue=True))
-    ws.conditional_formatting.add(f"E{L0}:E{L1}", FormulaRule(
-        formula=[f'AND(E{L0}="",COUNTA($F{L0}:$L{L0})>0)'], fill=PatternFill("solid", fgColor="FF7C80"), stopIfTrue=True))
-    ws.conditional_formatting.add(f"A{L0}:L{L1}", FormulaRule(
-        formula=[f'$E{L0}="Nghỉ"'], fill=PatternFill("solid", fgColor="FCE4D6")))
-    ws.conditional_formatting.add(f"A{L0}:L{L1}", FormulaRule(
-        formula=[f'$E{L0}="Sáng"'], fill=PatternFill("solid", fgColor="FFF9E5")))
-    ws.freeze_panes = f"F{L0}"
-    ws.page_setup.paperSize = 9; ws.page_setup.orientation = "landscape"
-    ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 1
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_area = f"A1:L{tr + 3}"
-    ws.page_margins.left = ws.page_margins.right = 0.3
-    ws.page_margins.top = ws.page_margins.bottom = 0.4
 
 
 # ---------------- sheet TINH TOAN ----------------
@@ -248,6 +290,7 @@ def sheet_tt(ws):
     put(ws, "A1", "SHEET TÍNH TOÁN - KHÔNG SỬA", f(12, True, "C00000"))
     put(ws, "A4", "Tên gọi", f(10, True)); put(ws, "B4", "Tổ chính", f(10, True))
     heads = ["nKho", "nBX", "Tổ", "Sáng", "Đêm", "Nghỉ", "idxKHO", "idxBX"]
+    k0, k1, _ = LAYOUT[SH_K]; b0, b1, _ = LAYOUT[SH_B]
     for d in range(7):
         base = 3 + d * 8
         put(ws, f"{CL(base)}3", f"Ngày {d + 1}", f(10, True))
@@ -259,8 +302,8 @@ def sheet_tt(ws):
         for d in range(7):
             base = 3 + d * 8
             dc = DAYCOLS[d]
-            K = f"{q(SH_K)}!${dc}${L0}:${dc}${L1}"; KE = f"{q(SH_K)}!$E${L0}:$E${L1}"
-            B = f"{q(SH_B)}!${dc}${L0}:${dc}${L1}"; BE = f"{q(SH_B)}!$E${L0}:$E${L1}"
+            K = f"{q(SH_K)}!${dc}${k0}:${dc}${k1}"; KE = f"{q(SH_K)}!${CACOL}${k0}:${CACOL}${k1}"
+            B = f"{q(SH_B)}!${dc}${b0}:${dc}${b1}"; BE = f"{q(SH_B)}!${CACOL}${b0}:${CACOL}${b1}"
             c = [CL(base + k) for k in range(8)]
             ws[f"{c[0]}{r}"] = f'=IF($A{r}="","",COUNTIF({K},$A{r}))'
             ws[f"{c[1]}{r}"] = f'=IF($A{r}="","",COUNTIF({B},$A{r}))'
@@ -274,8 +317,7 @@ def sheet_tt(ws):
 
 # ---------------- sheet PHIEU ----------------
 def sheet_phieu(ws, to_code, to_ten):
-    widths = {"A": 7, "B": 34, "C": 13, "D": 13, "E": 13, "F": 18, "G": 4}
-    for k, w in widths.items():
+    for k, w in {"A": 7, "B": 34, "C": 13, "D": 13, "E": 13, "F": 18, "G": 4}.items():
         ws.column_dimensions[k].width = w
     ws.column_dimensions["G"].hidden = True
     T = q(SH_T)
@@ -284,7 +326,7 @@ def sheet_phieu(ws, to_code, to_ten):
         base = 3 + d * 8
         idx = CL(base + (6 if to_code == "KHO" else 7))
         cS, cD, cN = CL(base + 3), CL(base + 4), CL(base + 5)
-        dref = f"{q(SH_K)}!$F$2+{d}"
+        dref = f"{q(SH_K)}!$E$4+{d}"
         ws.merge_cells(f"A{s}:B{s}")
         put(ws, f"A{s}", "Kho Vận", f(13, True), LEFT)
         ws.merge_cells(f"C{s}:F{s + 1}")
@@ -318,12 +360,13 @@ def sheet_phieu(ws, to_code, to_ten):
             put(ws, f"E{r}", f'=IF(G{r}="","",IF(INDEX({T}!${cD}${DS0}:${cD}${DS1},G{r})>0,"X",""))', f(12, True), CENTER, border=BOX)
             put(ws, f"F{r}", f'=IF(G{r}="","",IF(INDEX({T}!${cN}${DS0}:${cN}${DS1},G{r})>0,"CA",""))', f(12, True, "C00000"), CENTER, border=BOX)
             ws.row_dimensions[r].height = 19
-        # vang: khong co lich; cam: >1 cho
         rng = f"A{p0}:F{p1}"
         ws.conditional_formatting.add(rng, FormulaRule(
-            formula=[f'AND($G{p0}<>"",COUNTIF($D{p0}:$F{p0},"?*")>1)'], fill=PatternFill("solid", fgColor="FFC000"), stopIfTrue=True))
+            formula=[f'AND($G{p0}<>"",COUNTIF($D{p0}:$F{p0},"?*")>1)'],
+            fill=PatternFill("solid", fgColor="FFC000", bgColor="FFC000"), stopIfTrue=True))
         ws.conditional_formatting.add(rng, FormulaRule(
-            formula=[f'AND($G{p0}<>"",COUNTIF($D{p0}:$F{p0},"?*")=0)'], fill=PatternFill("solid", fgColor="FFFF99")))
+            formula=[f'AND($G{p0}<>"",COUNTIF($D{p0}:$F{p0},"?*")=0)'],
+            fill=PatternFill("solid", fgColor="FFFF99", bgColor="FFFF99")))
         tr = p1 + 1
         ws.merge_cells(f"A{tr}:B{tr}")
         put(ws, f"A{tr}", "Tổng cộng", f(13, True), CENTER, C_SUB, BOX)
@@ -348,25 +391,30 @@ def sheet_phieu(ws, to_code, to_ten):
     ws.sheet_view.showGridLines = False
 
 
-def main(kho, bx, out):
-    ds, lk, lb = doc_cu(kho, bx)
+def main(old_kho, old_bx, lich_kho, lich_bx, out):
+    wbk = openpyxl.load_workbook(lich_kho)
+    src_k = wbk[TEMPLATE_SHEET]
+    src_b = openpyxl.load_workbook(lich_bx)[TEMPLATE_SHEET]
     wb = openpyxl.Workbook()
+    wb.loaded_theme = wbk.loaded_theme   # giu mau theo file goc
     hd = wb.active; hd.title = "HUONG DAN"
     wsd = wb.create_sheet(SH_DS); wk = wb.create_sheet(SH_K); wbx = wb.create_sheet(SH_B)
     pk = wb.create_sheet(SH_PK); pb = wb.create_sheet(SH_PB); tt = wb.create_sheet(SH_T)
-    sheet_hd(hd); sheet_ds(wsd, ds)
-    sheet_lich(wk, "KHO", lk, True); sheet_lich(wbx, "BỐC XẾP", lb, False)
-    sheet_tt(tt)
+    lam_lich(src_k, wk, SH_K, "KHO"); lam_lich(src_b, wbx, SH_B, "BỐC XẾP")
+    ds = lam_ds_data(old_kho, old_bx, doc_lich(wk, SH_K), doc_lich(wbx, SH_B))
+    sheet_hd(hd); sheet_ds(wsd, ds); sheet_tt(tt)
     sheet_phieu(pk, "KHO", "Kho"); sheet_phieu(pb, "BX", "Nhóm BX")
-    hd.sheet_properties.tabColor = "7F7F7F"; wsd.sheet_properties.tabColor = "70AD47"
-    wk.sheet_properties.tabColor = "FFC000"; wbx.sheet_properties.tabColor = "FFC000"
-    pk.sheet_properties.tabColor = "1F4E78"; pb.sheet_properties.tabColor = "1F4E78"
+    for w, col in ((hd, "7F7F7F"), (wsd, "70AD47"), (wk, "FFC000"), (wbx, "FFC000"), (pk, "1F4E78"), (pb, "1F4E78")):
+        w.sheet_properties.tabColor = col
     wb.active = 2
-    for w in wb.worksheets: w.sheet_view.tabSelected = (w is wk)
+    for w in wb.worksheets:
+        w.sheet_view.tabSelected = (w is wk)
     wb.calculation.fullCalcOnLoad = True
     wb.save(out)
     print("OK", out, "nguoi:", len(ds))
+    for p in ds:
+        print("  ", p)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:6])
