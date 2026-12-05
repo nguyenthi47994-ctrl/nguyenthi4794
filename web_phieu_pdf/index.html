@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiếu PDF - Xem nhanh &amp; In A4</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">PDF</div>
+    <div>
+      <div class="brand-name">Phiếu PDF – Xem nhanh &amp; In A4</div>
+      <div class="brand-sub">Tổ Tươi Sống · <span id="verText"></span></div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnAdd" class="btn btn-big btn-primary" type="button">1. Thêm file PDF</button>
+    <button id="btnClear" class="btn btn-ghost" type="button" disabled>Xóa hết</button>
+    <button id="btnLog" class="btn btn-ghost" type="button" title="Tải file log.txt để gửi cho Claude khi có lỗi">Tải log.txt</button>
+  </div>
+  <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple hidden>
+</header>
+
+<main class="layout">
+  <aside class="side" id="side">
+    <div class="side-head">
+      <span>Danh sách trang</span>
+      <span class="badge" id="countBadge">0</span>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </aside>
+
+  <section class="stage-wrap">
+    <div class="toolbar" id="toolbar">
+      <div class="tb-group">
+        <button id="btnPrev" class="btn btn-tool" type="button" disabled title="Trang trước (phím ←)">◀ Trước</button>
+        <span class="pageinfo" id="pageInfo">–</span>
+        <button id="btnNext" class="btn btn-tool" type="button" disabled title="Trang sau (phím →)">Sau ▶</button>
+      </div>
+      <div class="tb-title" id="docTitle"></div>
+      <div class="tb-group">
+        <button id="btnZoomOut" class="btn btn-tool" type="button" disabled title="Thu nhỏ">−</button>
+        <span class="zoomlabel" id="zoomLabel">–</span>
+        <button id="btnZoomIn" class="btn btn-tool" type="button" disabled title="Phóng to">+</button>
+        <button id="btnFit" class="btn btn-tool" type="button" disabled title="Vừa khung nhìn">Vừa khung</button>
+        <button id="btnFitW" class="btn btn-tool" type="button" disabled title="Vừa chiều rộng">Vừa rộng</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">
+        <div class="empty-icon">📄</div>
+        <div class="empty-title">Chưa có phiếu nào</div>
+        <div class="empty-text">Bấm nút <b>1. Thêm file PDF</b> ở trên<br>hoặc <b>kéo thả file PDF</b> vào đây.<br>Chọn được nhiều file một lần.</div>
+      </div>
+      <div class="paper-box" id="paperBox" hidden>
+        <canvas id="mainCanvas"></canvas>
+      </div>
+      <div class="loading" id="loading" hidden>Đang vẽ trang…</div>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="statusText">Sẵn sàng.</span>
+</footer>
+
+<div class="dropveil" id="dropveil" hidden>Thả file PDF vào đây</div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/log.js"></script>
+<script src="js/pdfloader.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
