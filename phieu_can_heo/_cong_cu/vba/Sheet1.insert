@@ -1,0 +1,6 @@
+Private Sub Worksheet_Change(ByVal Target As Range)
+    ' v1.3: form Giay Nguon (dong 61 tro xuong) -> Module6 xu ly, khong chay phan chia 10 ben duoi
+    If Target.Cells(1, 1).Row >= 61 Then
+        Module6.FormThayDoi Target
+        Exit Sub
+    End If

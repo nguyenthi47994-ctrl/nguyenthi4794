@@ -1,4 +1,5 @@
-' ===== Module5 - v1.2 =====
+' ===== Module5 - v1.3 =====
+' v1.3: mat khau tots; file moi xoa HET nut macro, an form Giay Nguon
 ' v1.2: nut vua bam chi AN di (khong xoa ngay) -> chua loi "not enough memory" khi dong file mau
 ' Nut "BAM VAO TAO FILE" -> hien bang chon loai hang (5 nut + Huy)
 ' Chon xong -> ghi ngay J1, tao file moi, xoa nut trong file moi, chuyen qua file moi (giu nguyen nhu v1.0)
@@ -10,7 +11,7 @@
     Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
 #End If
 
-Private Const MK_SHEET As String = "TOTS"
+Private Const MK_SHEET As String = "tots"
 Private Const TEN_BANG As String = "pnlChonLoai"
 
 ' ---------- Nut chinh (giu nguyen ten de nut cu van chay) ----------
@@ -221,6 +222,8 @@ Private Sub ChayTaoFile(ByVal TenLoai As String)
 
     ' An bang chon (khong xoa nut dang bam). File moi se xoa bang o Buoc 6.
     AnBangChon
+    ' An form Giay Nguon de file moi chi con phieu
+    Module6.AnForm
 
     Set FSO = CreateObject("Scripting.FileSystemObject")
 
@@ -266,7 +269,7 @@ Private Sub ChayTaoFile(ByVal TenLoai As String)
     End If
     On Error GoTo 0
 
-    ' --- Buoc 6: Mo file moi, xoa nut "Tao file" va bang chon, luu lai ---
+    ' --- Buoc 6: Mo file moi, xoa het nut macro + bang chon, luu lai ---
     Application.EnableEvents = False
     Application.DisplayAlerts = False
     On Error Resume Next
@@ -278,8 +281,8 @@ Private Sub ChayTaoFile(ByVal TenLoai As String)
             TenHinh = "": MacroHinh = ""
             TenHinh = Shp.Name
             MacroHinh = Shp.OnAction
-            If InStr(1, MacroHinh, "NapNgayHienTai", vbTextCompare) > 0 Or _
-               Left$(TenHinh, Len(TEN_BANG)) = TEN_BANG Then
+            ' File moi: khong con nut macro nao (chi nap so lieu phieu)
+            If Len(MacroHinh) > 0 Or Left$(TenHinh, Len(TEN_BANG)) = TEN_BANG Then
                 Shp.Delete
             End If
         Next i
@@ -297,6 +300,6 @@ Private Sub ChayTaoFile(ByVal TenLoai As String)
         Exit Sub
     End If
     WbMoi.Activate
-    HopThongBao "Đã tạo file mới thành công (đã xóa nút Tạo File):" & vbCrLf & TenFileMoi, "Hoàn Tất", 64
+    HopThongBao "Đã tạo file mới thành công:" & vbCrLf & TenFileMoi, "Hoàn Tất", 64
     ThisWorkbook.Close SaveChanges:=False
 End Sub

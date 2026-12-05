@@ -118,6 +118,15 @@ def lo_make_vba(src_xlsm, modules, tmp_out):
                 if not lib.hasModuleInfo(name):
                     lib.insertModuleInfo(name, mi)
                 lib.insertByName(name, full)
+        # chen dong vao module co san (giu nguyen phan cu): vba/<Ten>.insert, dong 1 = dong moc
+        for p in sorted(glob.glob(os.path.join(HERE, "vba", "*.insert"))):
+            name = os.path.splitext(os.path.basename(p))[0]
+            lines = convert_source(open(p, encoding="utf-8").read()).rstrip("\n").split("\n")
+            anchor, add = lines[0], "\n".join(lines[1:])
+            code = lib.getByName(name)
+            assert code.count(anchor + "\n") == 1, "khong thay dong moc trong " + name
+            assert add not in code, "da chen roi: " + name
+            lib.replaceByName(name, code.replace(anchor + "\n", anchor + "\n" + add + "\n", 1))
         # sheet moi (Giay Nguon, codeName Sheet2): tao module tai lieu rong neu chua co
         if not lib.hasByName("Sheet2"):
             from com.sun.star.script import ModuleInfo

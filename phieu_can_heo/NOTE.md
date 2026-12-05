@@ -1,11 +1,32 @@
 # NOTE – File phiếu cân heo "1.MẪU.xlsm"
 
-## Phiên bản hiện tại: v1.2 (05/12/2026) – chờ Thi thử trong Excel thật
-- File: `1.MẪU_v1.2.xlsm` – ảnh demo: `demo_v1.2.png`
-- Bản gốc: `_backup/1.MẪU_goc_v1.0.xlsm`; bản v1.1: `_backup/1.MẪU_v1.1.xlsm`
-- Ảnh xem trước bảng chọn: `xem_truoc_bang_chon_v1.1.png`
+## Phiên bản hiện tại: v1.3 (05/12/2026) – bản hoàn chỉnh, chờ Thi thử Excel thật
+- File: `1.MẪU_v1.3.xlsm`
+- Sao lưu: `_backup/` (gốc v1.0, v1.1, v1.2)
+- MẬT KHẨU MỚI (Thi chốt): `tots` (chữ thường) cho sheet + cấu trúc file. Mật khẩu cũ TOTS không còn dùng.
 
-## Lựa chọn đã chốt
+## v1.3 – Thi chốt
+- Form Giấy Nguồn hiện NGAY trên sheet phiếu (dưới phiếu, dòng 61-112, ẩn sẵn); không chuyển sheet.
+- Mỗi bảng (Ưu tiên, Dự phòng) lúc đầu chỉ STT 1; gõ + Enter → hiện thêm dòng (tối đa 20/bảng).
+  Enter nhảy ô: Nguồn → Số que → Ghi chú → dòng sau.
+- Cột GHI CHÚ sau Số que. Nút SỬA NGÀY (để trống = về N+2; đã sửa → ô cam + "(đã sửa)").
+- IN NGAY = in thẳng máy in mặc định, chỉ in dòng có nội dung (sheet in "Giấy Nguồn" ẩn hẳn veryHidden).
+  In xong: form tự ẩn, giữ số liệu. XÓA hỏi Yes/No mặc định No. ĐÓNG = ẩn form, zoom 55.
+- File tạo ra: KHÔNG còn nút macro nào (xóa mọi hình có macro), form ẩn; logic phiếu giữ như mẫu.
+- File mẫu + file tạo ra: chỉ dùng nút + ô nhập số liệu, còn lại khóa (mật khẩu tots).
+- Sheet1 Worksheet_Change: chèn 4 dòng đầu → dòng ≥61 chuyển cho Module6.FormThayDoi (không chia 10).
+
+## Cách build v1.3
+`python3 _cong_cu/xml_v13.py _backup/1.MẪU_goc_v1.0.xlsm base.xlsm`
+`python3 _cong_cu/build.py base.xlsm 1.MẪU_v1.3.xlsm`  (vba/*.bas + vba/Sheet1.insert)
+Thử: `python3 _cong_cu/lo_run_v13.py 1.MẪU_v1.3.xlsm` → 29/29 đạt (LO; bỏ dòng zoom/cuộn vì LO headless sập).
+Lưu ý LO: không hiểu `#If VBA7`, tham số tên `Structure:=`/`Windows:=` của Workbook.Protect → dùng `Protect MK, True`.
+
+## Việc đang dở
+- Chờ Thi thử v1.3 trong Excel thật (Compile, tạo file mới, form, in).
+
+## Lịch sử
+### Lựa chọn ban đầu
 1. Form chọn loại hàng = bảng nút to vẽ ngay trên sheet (không dùng UserForm).
 2. Mục "Khác": Thi tự gõ tên (Application.InputBox, nhận tiếng Việt có dấu), tên dùng làm tên file.
 3. Vòng nguồn (v1.2): ngày quét = ngày Đêm ở J1 + 2; đơn vị = que; tối đa 10 ưu tiên + 10 dự phòng;
