@@ -1,6 +1,6 @@
 /* ===== Cấu hình chung (sửa số ở đây, không cần sửa nơi khác) ===== */
 var CONFIG = {
-  version: 'v1.1',
+  version: 'v1.2',
   maxFileMB: 100,          // file PDF lớn hơn số này sẽ bị từ chối
   maxPages: 300,           // tổng số trang tối đa trong danh sách
   thumbWidth: 150,         // bề rộng hình nhỏ (px)
@@ -21,6 +21,22 @@ var CONFIG = {
     bindMm: 10,            // chừa thêm lề TRÁI để bấm lỗ / đóng tập
     padMm: 2.5,            // chừa một chút trắng quanh vùng cắt cho thoáng
     maxScale: 1.6          // không phóng to quá mức này (giữ nét)
+  },
+
+  /* ----- Làm rõ trắng đen cho máy in đen trắng ----- */
+  bw: {
+    whitePoint: 235,       // nền giấy sáng hơn mức này thành trắng tinh (không tốn mực)
+    bgMin: 100,            // nền ước lượng không thấp hơn mức này (tránh khuếch đại nhiễu)
+    levels: {              // độ đậm: bp = mức tối được ép thành đen hẳn, gamma nhỏ = đậm hơn
+      1: { bp: 50,  gamma: 1.15, label: 'Nhạt' },
+      2: { bp: 70,  gamma: 1.0,  label: 'Hơi nhạt' },
+      3: { bp: 90,  gamma: 0.85, label: 'Vừa' },
+      4: { bp: 110, gamma: 0.7,  label: 'Đậm' },
+      5: { bp: 130, gamma: 0.6,  label: 'Rất đậm' }
+    },
+    defaultLevel: 3,
+    defaultThick: 0,
+    thickLabels: ['Thường', 'Dày nhẹ', 'Dày vừa']
   },
 
   /* ----- Phân tích tờ scan (cắt + nắn thẳng) ----- */

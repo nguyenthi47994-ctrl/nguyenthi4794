@@ -303,15 +303,43 @@ var Sheet = (function () {
           var r = compose(w.base, w.meas, opt);
           r.info.edges = w.prep.edges;
           r.info.bgLow = w.prep.bg < 140;
-          w.res = r; w.outKey = outKey;
+          w.res = r; w.outKey = outKey; w.bwPrep = null; w.bwKey = null;
         }
-        if (tk !== token) return { stale: true };
-        return { out: w.res.out, info: w.res.info };
+        if (!opt.bw) {
+          if (tk !== token) return { stale: true };
+          return { out: w.res.out, info: w.res.info };
+        }
+        return tick().then(function () {
+          if (w !== work) return { stale: true };
+          // làm rõ trắng đen: bước nặng (làm phẳng nền) chỉ chạy 1 lần cho mỗi tờ,
+          // đổi độ đậm / nét chỉ chạy lại bước nhẹ
+          if (!w.bwPrep) w.bwPrep = Bw.prepare(w.res.out);
+          var bwKey = outKey + '|' + opt.bw.level + '|' + opt.bw.thick;
+          if (w.bwKey !== bwKey) {
+            w.bwOut = Bw.toCanvas(Bw.gray(w.bwPrep, opt.bw), w.bwPrep.w, w.bwPrep.h);
+            w.bwKey = bwKey;
+          }
+          if (tk !== token) return { stale: true };
+          return { out: w.bwOut, info: w.res.info };
+        });
       });
+    });
+  }
+
+  /* Dựng 1 tờ màu độc lập (không dùng bộ nhớ đệm của trang đang xem): dùng cho in hàng loạt */
+  function renderFull(item, opt) {
+    return renderSource(item).then(function (src) { return tick().then(function () { return src; }); }).then(function (src) {
+      var base = rotated(src, opt.rot || 0);
+      var p = prep(base);
+      var m = measure(p, !!opt.deskew);
+      var r = compose(base, m, opt);
+      r.info.edges = p.edges;
+      r.info.bgLow = p.bg < 140;
+      return r;
     });
   }
 
   function release() { work = null; token++; }
 
-  return { get: get, release: release, A4W: A4W, A4H: A4H };
+  return { get: get, renderFull: renderFull, release: release, A4W: A4W, A4H: A4H };
 })();

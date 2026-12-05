@@ -62,6 +62,7 @@ var PdfLoader = (function () {
           pageNo: i,
           pageCount: count,
           rot: 0,
+          sel: true,
           pdf: pdf
         });
       }

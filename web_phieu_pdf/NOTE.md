@@ -19,6 +19,16 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 - Chữ ký: đỏ, xanh dương, xanh nhạt; dòng kẻ bảng xám nhạt.
 
 ## Phiên bản
+- v1.2 (05/12/2026): TRẮNG ĐEN RÕ + IN. Tờ in A4 giờ hiện đúng hình sẽ in (đen trắng): lấy mức đậm nhất của 3 màu
+  (chữ ký đỏ/xanh -> đen), chia theo nền từng vùng (nền trắng tinh, bỏ ố/bóng), đường cong độ đậm 5 mức
+  (1 Nhạt .. 5 Rất đậm, mặc định 3), nét chữ Thường / Dày nhẹ / Dày vừa. Đổi độ đậm ~0,2-0,5 giây.
+  Nút to "3. In / Lưu PDF" (+ Ctrl+P): hộp thoại chuẩn bị các tờ đã tick (có thanh tiến độ, ~0,5 giây/tờ),
+  liệt kê trang có cảnh báo (nút "Xem trang này"), mẹo cài đặt máy in; "In ngay" = ảnh A4 lề 0 trong vùng #printArea
+  (@page A4 margin 0) để Chrome in 100%; "Lưu thành PDF" = tự ghép PDF khổ A4 (xám 8 bit 300 dpi, nén Flate, ~330 KB/tờ).
+  Chọn trang in: ô tick trên mỗi hình nhỏ + Chọn hết / Bỏ chọn + đếm "In x/y trang".
+  "Tờ in thử độ đậm": in 1 tờ có 6 dải mẫu A-F (đậm 2/3/4 x nét thường/dày nhẹ) lấy từ vùng nhiều chữ nhất, rồi chọn mẫu.
+  Tự test bằng Chrome: PDF lưu và PDF in đều đúng số trang, khổ A4, không có trang trống thừa; nền trắng tinh 95,5%;
+  nhiễu xám xa nét chữ chỉ 0,4% tờ (91% là mức 225-254, gần như trắng).
 - v1.1 (05/12/2026): thêm TỜ IN A4 (xem đúng tờ sẽ in): tự bỏ viền đen mép giấy (+ dải 0,6% sát mép),
   nắn thẳng (xoay ±4°, đo thử 6 góc: sai 0,00°), cắt trắng thừa, ghép vừa A4 lề đều (Hẹp 8 / Vừa 10 / Rộng 15 mm,
   tùy chọn chừa lề trái đóng tập +10 mm, căn Giữa tờ / Sát trên), xoay trang 90° (nút + phím R / Shift+R),
@@ -38,13 +48,15 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 - js/viewer.js – vẽ hình nhỏ + khung xem
 - js/sheet.js – dựng tờ in A4 (bỏ viền, nắn thẳng, cắt, ghép), mọi phép toán thuần
 - js/lens.js – kính lúp
+- js/bw.js – làm rõ trắng đen (làm phẳng nền, đường cong độ đậm, làm dày nét)
+- js/printer.js – hộp thoại In / Lưu PDF, ghép PDF, tờ in thử
 - js/app.js – điều khiển chính
 - lib/ – pdf.js (giữ nguyên, không sửa)
 
 ## Kế hoạch
 - v1.1: cắt phần trắng thừa, nắn thẳng (nếu nghiêng), phóng to vừa A4 có lề đều, xem trước đúng tờ giấy.
-- v1.2: làm rõ trắng đen (chữ đen đậm, nền trắng, kẻ rõ, chữ ký -> đen), nút chỉnh độ đậm, In / Lưu PDF.
-- v1.3: hoàn thiện sau khi Thi in thử máy thật (ước tính 30% cần chỉnh độ đậm).
+- v1.3: cảnh báo mờ/tối thêm, so sánh gốc/xử lý, số bản in, kéo thả đổi thứ tự, tìm tên file, nút nhảy tới trang nghi vấn;
+  hoàn thiện sau khi Thi in thử máy thật (ước tính 30% cần chỉnh độ đậm).
 
 ## Lưu ý đo được
 - Phiếu mẫu đã gần kín bề ngang giấy (chữ cách mép ~4 mm) nên "phóng to" chỉ ×0,96 (lề Vừa 10 mm) đến ×1,0 (lề Hẹp 8 mm).
@@ -54,4 +66,5 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 
 ## Việc đang chờ
 - Thi test v1.0 + v1.1 bằng PDF thật và báo kết quả (tiêu đề + log.txt + ảnh lỗi nếu có).
-- Chưa thử Windows 7, chưa in máy giấy thật.
+- Chưa thử Windows 7, CHƯA IN MÁY GIẤY THẬT (hộp thoại in của Chrome chỉ test giả lập bằng page.pdf).
+- Lưu PDF cần Chrome có CompressionStream (Chrome 80+); bản cũ hơn dùng In rồi chọn Lưu dưới dạng PDF.
