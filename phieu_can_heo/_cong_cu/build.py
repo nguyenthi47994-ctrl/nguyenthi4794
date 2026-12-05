@@ -67,10 +67,12 @@ def convert_source(text):
 
 
 def lint(name, text):
-    """Bat loi Excel bat ma LibreOffice bo qua: khai bao cap module sau ham dau tien."""
+    """Bat loi Excel bat ma LibreOffice bo qua: khai bao cap module sau ham dau tien; Const co ChrW."""
     seen_proc = False
     for k, l in enumerate(text.split("\n"), 1):
         s = l.strip()
+        if re.match(r"(Private |Public )?Const ", s) and "ChrW(" in s:
+            raise ValueError("%s dong %d: Const khong duoc chua chu co dau (ChrW): %s" % (name, k, s))
         if re.match(r"(Public |Private )?(Sub|Function|Property) ", s):
             seen_proc = True
         if seen_proc and re.match(r"(Private|Public|Dim|Const)\s+(?!Sub|Function|Property)", s) \
@@ -127,6 +129,16 @@ def lo_make_vba(src_xlsm, modules, tmp_out):
             assert code.count(anchor + "\n") == 1, "khong thay dong moc trong " + name
             assert add not in code, "da chen roi: " + name
             lib.replaceByName(name, code.replace(anchor + "\n", anchor + "\n" + add + "\n", 1))
+        # thay doan trong module co san: vba/<Ten>.replace (khoi <<< cu === moi >>>)
+        for p in sorted(glob.glob(os.path.join(HERE, "vba", "*.replace"))):
+            name = os.path.splitext(os.path.basename(p))[0]
+            txt = open(p, encoding="utf-8").read().replace("\r\n", "\n")
+            code = lib.getByName(name)
+            for blk in re.findall(r"<<<\n(.*?)\n===\n(.*?)\n>>>", txt, re.S):
+                cu, moi = convert_source(blk[0]), convert_source(blk[1])
+                assert code.count(cu) == 1, "khong thay (hoac trung) doan can thay trong %s: %s" % (name, cu)
+                code = code.replace(cu, moi, 1)
+            lib.replaceByName(name, code)
         # sheet moi (Giay Nguon, codeName Sheet2): tao module tai lieu rong neu chua co
         if not lib.hasByName("Sheet2"):
             from com.sun.star.script import ModuleInfo

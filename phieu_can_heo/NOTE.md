@@ -1,8 +1,17 @@
 # NOTE – File phiếu cân heo "1.MẪU.xlsm"
 
-## Phiên bản hiện tại: v1.3 (05/12/2026) – bản hoàn chỉnh, chờ Thi thử Excel thật
-- File: `1.MẪU_v1.3.xlsm`
-- Sao lưu: `_backup/` (gốc v1.0, v1.1, v1.2)
+## Phiên bản hiện tại: v1.4 (05/12/2026) – chờ Thi thử Excel thật
+- File: `1.MẪU_v1.4.xlsm` – demo: `demo_v1.4.png`
+- Sao lưu: `_backup/` (gốc v1.0, v1.1, v1.2, v1.3)
+
+## v1.4
+- Tờ in: dưới TỔNG NGUỒN thêm "NGÀY QUÉT" + ngày to dd/mm (TNR 160, ô B53:E53 cao 200, =B2). Thi chọn 1-1.
+- Cảnh báo kg: Module7.HoiCanhBaoKg vẽ bảng đỏ to (nửa trên màn hình, cỡ theo vùng nhìn thấy) + hộp Yes/No
+  (Enter = No như cũ), trả lời xong xóa bảng. Sheet1: thay dòng MessageBoxW bằng Module7 (vba/Sheet1.replace).
+- Chữ khoảng kg sửa "50.1" → "60.1" cho khớp cách kiểm thật (Thi nói ok, không chọn mục 3 → làm theo đề xuất 1).
+  Cách kiểm KHÔNG đổi (dưới 20.1 hoặc trên 60.1).
+- Build: `python3 _cong_cu/xml_v14.py ...` rồi `build.py`; thử `lo_run_v14.py` → 33/33.
+- Bài học: Const không được chứa chữ có dấu (build đổi thành ChrW → Excel lỗi biên dịch); build.py đã chặn.
 - MẬT KHẨU MỚI (Thi chốt): `tots` (chữ thường) cho sheet + cấu trúc file. Mật khẩu cũ TOTS không còn dùng.
 
 ## v1.3 – Thi chốt
@@ -23,7 +32,7 @@ Thử: `python3 _cong_cu/lo_run_v13.py 1.MẪU_v1.3.xlsm` → 29/29 đạt (LO; 
 Lưu ý LO: không hiểu `#If VBA7`, tham số tên `Structure:=`/`Windows:=` của Workbook.Protect → dùng `Protect MK, True`.
 
 ## Việc đang dở
-- Chờ Thi thử v1.3 trong Excel thật (Compile, tạo file mới, form, in).
+- Chờ Thi thử v1.4 trong Excel thật (Compile, tạo file mới, form, in, cảnh báo kg).
 
 ## Lịch sử
 ### Lựa chọn ban đầu

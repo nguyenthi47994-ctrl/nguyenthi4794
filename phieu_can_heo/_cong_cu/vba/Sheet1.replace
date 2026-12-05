@@ -1,0 +1,11 @@
+<<<
+            Answer = MessageBoxW(0, StrPtr(Msg), StrPtr(Title), 48 + 4 + 256)
+===
+            ' v1.4: bang canh bao to (Module7) + hop Yes/No nhu cu
+            Answer = Module7.HoiCanhBaoKg(Target, newVal)
+>>>
+<<<
+"ng 20.1 - 50.1!"
+===
+"ng 20.1 - 60.1!"
+>>>
