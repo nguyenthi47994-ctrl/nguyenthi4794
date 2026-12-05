@@ -75,3 +75,9 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 - Thi test v1.0-v1.3 bằng PDF thật + in thử máy thật và báo kết quả (tiêu đề + log.txt + ảnh lỗi nếu có).
 - Chưa thử Windows 7, CHƯA IN MÁY GIẤY THẬT (hộp thoại in của Chrome chỉ test giả lập bằng page.pdf).
 - Lưu PDF cần Chrome có CompressionStream (Chrome 80+); bản cũ hơn dùng In rồi chọn Lưu dưới dạng PDF.
+
+## v1.4 – Nút "2. Xem nhanh"
+- Toàn màn hình, lăn chuột 1 nấc = 1 phiếu (cũng ← → Home End). Hiện "tờ in" đã cắt, nắn thẳng, đen trắng, vừa màn hình.
+- Phím: Space tick/bỏ tick in · R/Shift+R xoay · G bản gốc/tờ in · Esc hoặc Enter thoát (về đúng phiếu đang xem). Mở: nút, phím Q, hoặc bấm đúp ảnh nhỏ.
+- Xử lý trước ±2 phiếu (config.quick.keep). File mới: js/quick.js. Sửa: app.js, sheet.js (info.rect), printer.js (export warnsOf), index.html, style.css.
+- Đã test t11 + hồi quy t4,t5,t6,t7,t9: không lỗi. Việc dở: chờ Thi thử in thật.

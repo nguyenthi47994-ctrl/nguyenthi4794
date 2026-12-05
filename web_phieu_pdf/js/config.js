@@ -1,6 +1,6 @@
 /* ===== Cấu hình chung (sửa số ở đây, không cần sửa nơi khác) ===== */
 var CONFIG = {
-  version: 'v1.3',
+  version: 'v1.4',
   maxFileMB: 100,          // file PDF lớn hơn số này sẽ bị từ chối
   maxPages: 300,           // tổng số trang tối đa trong danh sách
   thumbWidth: 150,         // bề rộng hình nhỏ (px)
@@ -37,6 +37,14 @@ var CONFIG = {
     defaultLevel: 3,
     defaultThick: 0,
     thickLabels: ['Thường', 'Dày nhẹ', 'Dày vừa']
+  },
+
+  /* ----- Xem nhanh (toàn màn hình, lăn chuột chuyển phiếu) ----- */
+  quick: {
+    wheelStep: 80,         // lăn đủ số này (1 nấc chuột ≈ 100) thì chuyển 1 phiếu
+    wheelLockMs: 140,      // nghỉ ngắn sau mỗi lần chuyển (tránh nhảy quá tay với bàn di chuột)
+    keep: 2,               // giữ sẵn (xử lý trước) số phiếu mỗi bên phiếu đang xem
+    maxUpscale: 2          // không phóng to quá mức này khi lấp đầy màn hình
   },
 
   /* ----- Phân tích tờ scan (cắt + nắn thẳng) ----- */

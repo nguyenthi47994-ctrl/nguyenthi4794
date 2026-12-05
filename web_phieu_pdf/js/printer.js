@@ -339,5 +339,5 @@ var Printer = (function () {
     if (e.key === 'Escape') { if (!$('dlgPrint').hidden || !$('dlgTest').hidden) close(); }
   });
 
-  return { open: open, openTest: openTest, close: close, canZip: canZip, fillArea: fillArea, clearArea: clearArea };
+  return { warnsOf: warnsOf, open: open, openTest: openTest, close: close, canZip: canZip, fillArea: fillArea, clearArea: clearArea };
 })();

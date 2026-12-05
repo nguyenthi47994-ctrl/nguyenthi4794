@@ -302,6 +302,7 @@ var Sheet = (function () {
       out: out,
       info: {
         detected: meas.detected, applied: meas.applied, scale: s, blank: blank,
+        rect: { x: cx - dw / 2, y: cy - dh / 2, w: dw, h: dh },   // vùng nội dung trên tờ A4 (điểm ảnh 300 dpi)
         cropWmm: (box.x1 - box.x0) / P.dpi * 25.4, cropHmm: (box.y1 - box.y0) / P.dpi * 25.4,
         stray: box.stray || 0, strayWarn: (box.stray || 0) > AN.strayWarn
       }

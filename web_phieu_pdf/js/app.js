@@ -33,7 +33,7 @@
     zoomLabel: $('zoomLabel'),
     optbar: $('optbar'), viewSheet: $('viewSheet'), viewOrig: $('viewOrig'), viewCmp: $('viewCmp'),
     cmpCanvas: $('cmpCanvas'), figCmp: $('figCmp'), searchBox: $('searchBox'), filtInfo: $('filtInfo'),
-    btnPrint: $('btnPrint'), selAll: $('selAll'), selNone: $('selNone'), selCount: $('selCount'),
+    btnPrint: $('btnPrint'), btnQuick: $('btnQuick'), selAll: $('selAll'), selNone: $('selNone'), selCount: $('selCount'),
     optbar2: $('optbar2'), lvlDown: $('lvlDown'), lvlUp: $('lvlUp'), lvlLabel: $('lvlLabel'),
     optThick: $('optThick'), btnTest: $('btnTest'),
     btnRotL: $('btnRotL'), btnRotR: $('btnRotR'), optDeskew: $('optDeskew'),
@@ -191,6 +191,7 @@
       chk.addEventListener('click', function (e) { e.stopPropagation(); });
       chk.addEventListener('change', function () { item.sel = chk.checked; card.classList.toggle('picked', item.sel); updateSel(); });
       card.classList.toggle('picked', !!item.sel);
+      card.addEventListener('dblclick', function () { openQuick(items.indexOf(item)); });
 
       var frame = document.createElement('div');
       frame.className = 'thumb-frame';
@@ -295,6 +296,7 @@
     var sheets = sel.reduce(function (a, x) { return a + (x.copies || 1); }, 0);
     el.selCount.textContent = items.length ? ('In ' + sel.length + '/' + items.length + ' trang' + (sheets !== sel.length ? ' · ' + sheets + ' tờ' : '')) : '–';
     el.btnPrint.disabled = !items.length;
+    el.btnQuick.disabled = !items.length;
   }
 
   /* tìm nhanh theo tên file (không phân biệt hoa thường, bỏ dấu) */
@@ -496,15 +498,39 @@
   }
 
   /* ---------- xoay trang ---------- */
-  function rotate(d) {
-    var it = items[cur];
-    if (!it || settings.view === 'orig') return;
+  function rotateItem(it, d) {
     it.rot = ((it.rot || 0) + d + 4) % 4;
     if (it._rotEl) {
       it._rotEl.hidden = !it.rot;
       it._rotEl.textContent = '↻ ' + (it.rot * 90) + '°';
     }
+  }
+  function rotate(d) {
+    var it = items[cur];
+    if (!it || settings.view === 'orig') return;
+    rotateItem(it, d);
     redraw();
+  }
+
+  /* ---------- xem nhanh (toàn màn hình) ---------- */
+  function setItemSel(item, v) {
+    item.sel = !!v;
+    var card = el.thumbs.children[items.indexOf(item)];
+    if (card) {
+      card.classList.toggle('picked', item.sel);
+      var c = card.querySelector('.thumb-chk'); if (c) c.checked = item.sel;
+    }
+    updateSel();
+  }
+  function openQuick(start) {
+    if (!items.length) return;
+    Quick.open({
+      items: function () { return items; },
+      optsFor: optsFor,
+      setSel: setItemSel,
+      rotate: rotateItem,
+      onClose: function (i) { select(i); }
+    }, start);
   }
 
   /* ---------- nạp file ---------- */
@@ -633,9 +659,11 @@
     });
   }
   el.btnPrint.addEventListener('click', openPrint);
+  el.btnQuick.addEventListener('click', function () { openQuick(cur >= 0 ? cur : 0); });
   el.btnTest.addEventListener('click', openTest);
 
   document.addEventListener('keydown', function (e) {
+    if (Quick.isOpen()) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) { e.preventDefault(); if (items.length) openPrint(); return; }
     if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -647,6 +675,7 @@
     else if (k === 'End') { select(items.length - 1); e.preventDefault(); }
     else if (k === 'r') { rotate(1); }
     else if (k === 'R') { rotate(-1); }
+    else if (k === 'q' || k === 'Q') { openQuick(cur >= 0 ? cur : 0); }
     else if (k === 'l' || k === 'L') { toggleLens(); }
     else if (k === 'g' || k === 'G') { setView(settings.view === 'orig' ? 'sheet' : 'orig'); }
     else if (k === 'c' || k === 'C') { setView(settings.view === 'cmp' ? 'sheet' : 'cmp'); }

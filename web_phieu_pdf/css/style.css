@@ -292,3 +292,24 @@ body {
 .optlabel2 { font-weight: 700; color: var(--navy); }
 .opt-group { align-items: center; }
 .optbar .btn-tool { padding: 5px 10px; }
+
+/* ---- Xem nhanh toàn màn hình ---- */
+.qv { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #0d1219; color: #fff; }
+.qv-top { display: flex; align-items: center; gap: 14px; padding: 8px 16px; min-height: 46px; background: rgba(255, 255, 255, .06); }
+.qv-title { font-size: 17px; font-weight: 700; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.qv-chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.qv-chips .chip { font-size: 13px; }
+.qv-close { font: inherit; font-weight: 700; cursor: pointer; padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .12); color: #fff; }
+.qv-close:hover { background: #b3261e; border-color: #b3261e; }
+.qv-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.qv-stage canvas { background: #fff; box-shadow: 0 6px 30px rgba(0, 0, 0, .6); transition: opacity .12s; }
+.qv-stage canvas.dim { opacity: .35; }
+.qv-load { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 18px; border-radius: 16px; background: #0b7a5a; font-weight: 700; }
+.qv-flash { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 6px 18px; border-radius: 16px; background: #f2b21a; color: #3a2a00; font-weight: 700; }
+.qv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 54px; height: 120px; border: none; border-radius: 10px; cursor: pointer; font-size: 54px; line-height: 1; background: rgba(255, 255, 255, .10); color: #fff; opacity: .35; }
+.qv-nav:hover:not(:disabled) { opacity: 1; background: rgba(255, 255, 255, .25); }
+.qv-nav:disabled { opacity: .1; cursor: default; }
+.qv-prev { left: 8px; }
+.qv-next { right: 8px; }
+.qv-hint { padding: 7px 16px; text-align: center; font-size: 13.5px; background: rgba(255, 255, 255, .06); color: #cdd7e3; }
+.chip.off { background: #7a3b36; }

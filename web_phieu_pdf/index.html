@@ -18,6 +18,7 @@
   </div>
   <div class="top-actions">
     <button id="btnAdd" class="btn btn-big btn-primary" type="button">1. Thêm file PDF</button>
+    <button id="btnQuick" class="btn btn-big btn-white" type="button" disabled title="Xem toàn màn hình, lăn chuột để lướt qua từng phiếu (phím Q)">2. Xem nhanh</button>
     <button id="btnPrint" class="btn btn-big btn-white" type="button" disabled title="In ra máy in hoặc lưu thành file PDF (Ctrl+P)">3. In / Lưu PDF</button>
     <button id="btnClear" class="btn btn-ghost" type="button" disabled>Xóa hết</button>
     <button id="btnLog" class="btn btn-ghost" type="button" title="Tải file log.txt để gửi cho Claude khi có lỗi">Tải log.txt</button>
@@ -162,6 +163,22 @@
   </div>
 </div>
 
+<div class="qv" id="qv" hidden>
+  <div class="qv-top">
+    <div class="qv-title" id="qvTitle"></div>
+    <div class="qv-chips" id="qvChips"></div>
+    <button id="qvClose" class="qv-close" type="button" title="Thoát (Esc)">✕ Thoát</button>
+  </div>
+  <div class="qv-stage" id="qvStage">
+    <canvas id="qvCanvas"></canvas>
+    <div class="qv-load" id="qvLoad" hidden>Đang xử lý…</div>
+    <div class="qv-flash" id="qvFlash" hidden></div>
+  </div>
+  <button id="qvPrev" class="qv-nav qv-prev" type="button" title="Phiếu trước (←)">‹</button>
+  <button id="qvNext" class="qv-nav qv-next" type="button" title="Phiếu sau (→)">›</button>
+  <div class="qv-hint">🖱 Lăn chuột: chuyển phiếu &nbsp;·&nbsp; ← → &nbsp;·&nbsp; <b>Space</b>: tick / bỏ tick in &nbsp;·&nbsp; <b>R</b>: xoay &nbsp;·&nbsp; <b>G</b>: bản gốc / tờ in &nbsp;·&nbsp; <b>Esc</b>: thoát</div>
+</div>
+
 <div id="printArea"></div>
 <div id="printHint">Hãy dùng nút "3. In / Lưu PDF" trên web để in. Không in trực tiếp bằng menu của trình duyệt.</div>
 
@@ -175,6 +192,7 @@
 <script src="js/lens.js"></script>
 <script src="js/bw.js"></script>
 <script src="js/printer.js"></script>
+<script src="js/quick.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
