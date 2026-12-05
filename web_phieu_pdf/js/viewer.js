@@ -87,5 +87,5 @@ var Viewer = (function () {
     if (mainTask) { try { mainTask.cancel(); } catch (e) {} mainTask = null; }
   }
 
-  return { baseSize: baseSize, drawThumb: drawThumb, drawMain: drawMain, cancelMain: cancelMain, forget: forget };
+  return { getPage: getPage, baseSize: baseSize, drawThumb: drawThumb, drawMain: drawMain, cancelMain: cancelMain, forget: forget };
 })();

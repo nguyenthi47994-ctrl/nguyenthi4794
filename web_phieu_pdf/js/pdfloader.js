@@ -61,6 +61,7 @@ var PdfLoader = (function () {
           title: niceName(file.name),
           pageNo: i,
           pageCount: count,
+          rot: 0,
           pdf: pdf
         });
       }

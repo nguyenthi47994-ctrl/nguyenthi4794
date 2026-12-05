@@ -136,10 +136,34 @@ body {
 .empty-title { font-size: 22px; font-weight: 700; color: var(--navy); margin: 8px 0; }
 .empty-text { font-size: 16px; line-height: 1.7; }
 
+/* ---- hàng tùy chọn ---- */
+.optbar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 6px 14px;
+  background: #f5f8fb; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.opt-group { display: flex; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--navy-2); border-radius: 8px; overflow: hidden; }
+.seg-btn {
+  font: inherit; font-weight: 600; cursor: pointer; border: none; background: #fff; color: var(--navy-2);
+  padding: 6px 14px;
+}
+.seg-btn + .seg-btn { border-left: 1px solid var(--navy-2); }
+.seg-btn.on { background: var(--navy-2); color: #fff; }
+.seg-btn:disabled { opacity: .45; cursor: not-allowed; }
+.chk, .sel { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--navy); }
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); }
+.sel select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.optbar.off .chk, .optbar.off .sel, .optbar.off .opt-group { opacity: .45; pointer-events: none; }
+
 /* ---- thanh trạng thái ---- */
 .statusbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 6px 18px; background: var(--navy); color: #fff; font-size: 13.5px;
 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.chip { padding: 2px 10px; border-radius: 12px; font-weight: 600; background: rgba(255,255,255,.16); }
+.chip.ok { background: #1f8f66; }
+.chip.warn { background: #f2b21a; color: #3a2a00; }
 .statusbar .err { color: #ffb4ab; font-weight: 700; }
 
 /* ---- thông báo nổi ---- */
@@ -162,4 +186,17 @@ body {
 @media (max-width: 900px) {
   .brand-sub, .tb-title { display: none; }
   .side { width: 150px; }
+}
+
+/* ---- kính lúp ---- */
+.lens {
+  position: fixed; z-index: 45; width: 280px; height: 210px; pointer-events: none;
+  border: 3px solid var(--navy); border-radius: 10px; background: #fff; overflow: hidden;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+}
+.lens canvas { display: block; }
+.paper-box.lens-on { cursor: crosshair; }
+.thumb-rot {
+  position: absolute; bottom: 38px; right: 12px; z-index: 2; padding: 1px 6px; border-radius: 8px;
+  background: #f2b21a; color: #3a2a00; font-size: 11px; font-weight: 700;
 }
