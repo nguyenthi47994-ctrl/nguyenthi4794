@@ -111,6 +111,38 @@ var Sheet = (function () {
     bx.imageSmoothingEnabled = true;
   }
 
+  /* Đo độ nét + độ tương phản trên vùng nhiều chữ nhất (ảnh gốc 300 dpi, đã bỏ viền) */
+  function quality(base, p) {
+    var B = 20, gw = Math.ceil(p.w / B), gh = Math.ceil(p.h / B), cnt = new Int32Array(gw * gh), x, y;
+    for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if (p.dark[y * p.w + x]) cnt[((y / B) | 0) * gw + ((x / B) | 0)]++;
+    var win = Math.max(2, Math.round(AN.qualWin * p.k / B)), best = -1, bx = 0, by = 0, yy, xx, s;
+    if (win > gw) win = gw; if (win > gh) win = gh;
+    for (y = 0; y + win <= gh; y += 2) for (x = 0; x + win <= gw; x += 2) {
+      s = 0;
+      for (yy = y; yy < y + win; yy++) for (xx = x; xx < x + win; xx++) s += cnt[yy * gw + xx];
+      if (s > best) { best = s; bx = x; by = y; }
+    }
+    if (best < 200) return { sharp: 1, contrast: 255, none: true };   // gần như trắng: không đo
+    var X = Math.max(0, Math.min(base.width - AN.qualWin, Math.round(bx * B / p.k)));
+    var Y = Math.max(0, Math.min(base.height - AN.qualWin, Math.round(by * B / p.k)));
+    var W = Math.min(AN.qualWin, base.width), H = Math.min(AN.qualWin, base.height);
+    var d = base.getContext('2d', { willReadFrequently: true }).getImageData(X, Y, W, H).data;
+    var g = new Uint8Array(W * H), hist = new Uint32Array(256), i, j, n = W * H;
+    for (i = 0, j = 0; j < n; j++, i += 4) { var m = d[i], gg = d[i + 1], b = d[i + 2]; if (gg < m) m = gg; if (b < m) m = b; g[j] = m; hist[m]++; }
+    function pct(q) { var a = 0, t = n * q; for (var v = 0; v < 256; v++) { a += hist[v]; if (a >= t) return v; } return 255; }
+    var ink = pct(0.01), paper = pct(0.8), contrast = Math.max(1, paper - ink);
+    var gh2 = new Uint32Array(256), tot = 0, gx, gy;
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+      j = y * W + x;
+      gx = Math.abs(g[j + 1] - g[j - 1]); gy = Math.abs(g[j + W] - g[j - W]);
+      var gm = gx > gy ? gx : gy;
+      if (gm > contrast * 0.1) { gh2[gm]++; tot++; }
+    }
+    var a2 = 0, gp = 0, tq = tot * 0.98;
+    for (i = 0; i < 256; i++) { a2 += gh2[i]; if (a2 >= tq) { gp = i; break; } }
+    return { sharp: Math.round(gp / contrast * 100) / 100, contrast: contrast, none: false };
+  }
+
   function prep(base) {
     var k = AN.k;
     var w = Math.max(50, Math.round(base.width * k)), h = Math.max(50, Math.round(base.height * k));
@@ -144,7 +176,9 @@ var Sheet = (function () {
     }
     for (j = 0; j < n; j++) if (mask[j]) { gray[j] = 255; dark[j] = 0; }
     paintMask(base, mask, w, h);
-    return { w: w, h: h, k: k, gray: gray, dark: dark, bg: bg, thr1: thr1, thr2: thr2, edges: edge.names };
+    var P0 = { w: w, h: h, k: k, gray: gray, dark: dark, bg: bg, thr1: thr1, thr2: thr2, edges: edge.names };
+    P0.quality = quality(base, P0);
+    return P0;
   }
 
   /* Tìm góc nghiêng: xoay thử, góc nào làm các dòng chữ/nét kẻ thẳng hàng nhất thì chọn */
@@ -274,6 +308,15 @@ var Sheet = (function () {
     };
   }
 
+  function addQuality(info, p) {
+    info.edges = p.edges;
+    info.bgLow = p.bg < 140;
+    var q = p.quality || {};
+    info.sharp = q.sharp; info.contrast = q.contrast;
+    info.blurWarn = !q.none && q.sharp < AN.sharpWarn;
+    info.faintWarn = !q.none && q.contrast < AN.contrastWarn;
+  }
+
   /* ---------- 4. hàm chính: lấy tờ in của 1 trang (có nhớ để đổi cài đặt cho nhanh) ---------- */
   /* opt: { rot, deskew, margin, bind, align } */
   function get(item, opt) {
@@ -301,8 +344,7 @@ var Sheet = (function () {
         var outKey = measKey + '|' + opt.margin + '|' + (opt.bind ? 1 : 0) + '|' + opt.align;
         if (w.outKey !== outKey) {
           var r = compose(w.base, w.meas, opt);
-          r.info.edges = w.prep.edges;
-          r.info.bgLow = w.prep.bg < 140;
+          addQuality(r.info, w.prep);
           w.res = r; w.outKey = outKey; w.bwPrep = null; w.bwKey = null;
         }
         if (!opt.bw) {
@@ -333,13 +375,13 @@ var Sheet = (function () {
       var p = prep(base);
       var m = measure(p, !!opt.deskew);
       var r = compose(base, m, opt);
-      r.info.edges = p.edges;
-      r.info.bgLow = p.bg < 140;
+      addQuality(r.info, p);
       return r;
     });
   }
 
   function release() { work = null; token++; }
+  function lastInfo() { return work && work.res ? work.res.info : null; }
 
-  return { get: get, renderFull: renderFull, release: release, A4W: A4W, A4H: A4H };
+  return { get: get, renderFull: renderFull, release: release, lastInfo: lastInfo, A4W: A4W, A4H: A4H };
 })();

@@ -63,6 +63,7 @@ var PdfLoader = (function () {
           pageCount: count,
           rot: 0,
           sel: true,
+          copies: 1,
           pdf: pdf
         });
       }

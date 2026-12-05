@@ -31,6 +31,10 @@
       <span>Danh sách trang</span>
       <span class="badge" id="countBadge">0</span>
     </div>
+    <div class="searchbar">
+      <input id="searchBox" type="search" placeholder="Tìm theo tên file…" autocomplete="off" spellcheck="false">
+      <span id="filtInfo"></span>
+    </div>
     <div class="selbar">
       <button id="selAll" class="linkbtn" type="button">Chọn hết</button>
       <button id="selNone" class="linkbtn" type="button">Bỏ chọn</button>
@@ -60,10 +64,12 @@
       <div class="seg" role="group" aria-label="Kiểu xem">
         <button id="viewSheet" class="seg-btn on" type="button" title="Xem đúng tờ sẽ in ra">Tờ in A4</button>
         <button id="viewOrig" class="seg-btn" type="button" title="Xem bản scan gốc, chưa xử lý (phím G để đổi qua lại)">Bản gốc</button>
+        <button id="viewCmp" class="seg-btn" type="button" title="Xem bản gốc và tờ in cạnh nhau để đối chiếu (phím C)">So sánh</button>
       </div>
       <div class="opt-group">
-        <button id="btnRotL" class="btn btn-tool" type="button" title="Xoay trang này sang trái 90° (phím Shift+R)">↺ Xoay trái</button>
-        <button id="btnRotR" class="btn btn-tool" type="button" title="Xoay trang này sang phải 90° (phím R)">↻ Xoay phải</button>
+        <span class="optlabel2">Xoay</span>
+        <button id="btnRotL" class="btn btn-tool" type="button" title="Xoay trang này sang trái 90° (phím Shift+R)">↺ Trái</button>
+        <button id="btnRotR" class="btn btn-tool" type="button" title="Xoay trang này sang phải 90° (phím R)">↻ Phải</button>
       </div>
       <label class="chk" title="Tự nắn thẳng tờ scan bị nghiêng"><input type="checkbox" id="optDeskew" checked> Nắn thẳng</label>
       <label class="sel">Lề <select id="optMargin"></select></label>
@@ -71,7 +77,7 @@
         <option value="giua">Giữa tờ</option>
         <option value="tren">Sát trên</option>
       </select></label>
-      <label class="chk" title="Chừa thêm lề bên trái để bấm lỗ, đóng tập"><input type="checkbox" id="optBind"> Chừa lề đóng tập</label>
+      <label class="chk" title="Chừa thêm lề bên trái để bấm lỗ, đóng tập"><input type="checkbox" id="optBind"> Lề đóng tập</label>
       <button id="btnLens" class="btn btn-tool" type="button" title="Rê chuột lên tờ để soi chi tiết (phím L)">🔍 Kính lúp</button>
     </div>
 
@@ -93,7 +99,8 @@
         <div class="empty-text">Bấm nút <b>1. Thêm file PDF</b> ở trên<br>hoặc <b>kéo thả file PDF</b> vào đây.<br>Chọn được nhiều file một lần.</div>
       </div>
       <div class="paper-box" id="paperBox" hidden>
-        <canvas id="mainCanvas"></canvas>
+        <figure id="figCmp" hidden><figcaption>Bản gốc (scan)</figcaption><canvas id="cmpCanvas"></canvas></figure>
+        <figure><figcaption>Tờ in (sẽ in ra)</figcaption><canvas id="mainCanvas"></canvas></figure>
       </div>
       <div class="loading" id="loading" hidden>Đang vẽ trang…</div>
     </div>

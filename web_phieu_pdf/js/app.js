@@ -31,7 +31,8 @@
     btnPrev: $('btnPrev'), btnNext: $('btnNext'), pageInfo: $('pageInfo'), docTitle: $('docTitle'),
     btnZoomIn: $('btnZoomIn'), btnZoomOut: $('btnZoomOut'), btnFit: $('btnFit'), btnFitW: $('btnFitW'),
     zoomLabel: $('zoomLabel'),
-    optbar: $('optbar'), viewSheet: $('viewSheet'), viewOrig: $('viewOrig'),
+    optbar: $('optbar'), viewSheet: $('viewSheet'), viewOrig: $('viewOrig'), viewCmp: $('viewCmp'),
+    cmpCanvas: $('cmpCanvas'), figCmp: $('figCmp'), searchBox: $('searchBox'), filtInfo: $('filtInfo'),
     btnPrint: $('btnPrint'), selAll: $('selAll'), selNone: $('selNone'), selCount: $('selCount'),
     optbar2: $('optbar2'), lvlDown: $('lvlDown'), lvlUp: $('lvlUp'), lvlLabel: $('lvlLabel'),
     optThick: $('optThick'), btnTest: $('btnTest'),
@@ -108,6 +109,8 @@
     chips.push({ text: 'Phóng ×' + fmt(info.scale, 2), title: 'So với bản scan 300 dpi. Dưới 1 là thu nhỏ nhẹ để có lề.' });
     chips.push({ text: 'Vùng cắt ' + Math.round(info.cropWmm) + '×' + Math.round(info.cropHmm) + ' mm' });
     if (info.edges && info.edges.length) chips.push({ text: 'Bỏ viền đen: ' + info.edges.join(', '), title: 'Viền đen sát mép giấy do máy scan' });
+    if (info.blurWarn) chips.push({ text: '⚠ Ảnh có thể bị mờ (độ nét ' + fmt(info.sharp, 2) + ')', kind: 'warn', title: 'Scan tốt thường trên 0,9. Hãy soi bằng kính lúp, nếu mờ thì scan lại' });
+    if (info.faintWarn) chips.push({ text: '⚠ Chữ nhạt', kind: 'warn', title: 'Mực hoặc scan nhạt: thử tăng độ đậm, nếu vẫn khó đọc thì scan lại' });
     if (info.strayWarn) chips.push({ text: '⚠ Có nét đậm nằm ngoài vùng cắt (' + info.stray + ') – hãy xem Bản gốc', kind: 'warn' });
     else if (!info.blank) chips.push({ text: '✔ Không mất nét', kind: 'ok', title: 'Không có chữ/nét đậm nào bị cắt bỏ' });
     if (info.bgLow) chips.push({ text: '⚠ Nền tối', kind: 'warn', title: 'Nền giấy tối bất thường, kiểm tra bản gốc' });
@@ -146,6 +149,15 @@
   }, { root: el.thumbs, rootMargin: '300px' }) : null;
 
   /* ---------- danh sách bên trái ---------- */
+  function norm(t) { return String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(); }
+  var dragIdx = -1;
+
+  function mkBtn(text, title) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tl-btn'; b.textContent = text; b.title = title;
+    return b;
+  }
+
   function renderList() {
     el.thumbs.innerHTML = '';
     thumbQueue = [];
@@ -196,8 +208,58 @@
       t2.textContent = item.pageCount > 1 ? ('Trang ' + item.pageNo + '/' + item.pageCount) : '1 trang';
       cap.appendChild(t1); cap.appendChild(t2);
 
-      card.appendChild(num); card.appendChild(chk); card.appendChild(del); card.appendChild(rot); card.appendChild(frame); card.appendChild(cap);
+      // công cụ: đổi thứ tự (▲ ▼) và số bản in
+      var tools = document.createElement('div');
+      tools.className = 'thumb-tools';
+      var up = mkBtn('▲', 'Chuyển lên trên (đổi thứ tự in). Cũng có thể kéo thả cả khung');
+      var dn = mkBtn('▼', 'Chuyển xuống dưới (đổi thứ tự in)');
+      up.disabled = (idx === 0); dn.disabled = (idx === items.length - 1);
+      up.addEventListener('click', function (e) { e.stopPropagation(); var i = items.indexOf(item); moveItem(i, i - 1); });
+      dn.addEventListener('click', function (e) { e.stopPropagation(); var i = items.indexOf(item); moveItem(i, i + 1); });
+      var cop = document.createElement('span');
+      cop.className = 'copies';
+      cop.title = 'Số bản in của phiếu này (1 đến 9)';
+      var cm = mkBtn('−', 'Bớt 1 bản'), cp = mkBtn('+', 'Thêm 1 bản');
+      var cvv = document.createElement('span'); cvv.className = 'cv';
+      function showCopies() {
+        cvv.textContent = 'Bản: ' + (item.copies || 1);
+        cop.classList.toggle('multi', (item.copies || 1) > 1);
+        cm.disabled = (item.copies || 1) <= 1; cp.disabled = (item.copies || 1) >= 9;
+      }
+      cm.addEventListener('click', function (e) { e.stopPropagation(); item.copies = Math.max(1, (item.copies || 1) - 1); showCopies(); updateSel(); });
+      cp.addEventListener('click', function (e) { e.stopPropagation(); item.copies = Math.min(9, (item.copies || 1) + 1); showCopies(); updateSel(); });
+      showCopies();
+      cop.appendChild(cm); cop.appendChild(cvv); cop.appendChild(cp);
+      tools.appendChild(up); tools.appendChild(dn); tools.appendChild(cop);
+
+      card.appendChild(num); card.appendChild(chk); card.appendChild(del); card.appendChild(rot); card.appendChild(frame); card.appendChild(cap); card.appendChild(tools);
       card.addEventListener('click', function () { select(items.indexOf(item)); });
+
+      // kéo thả đổi thứ tự
+      card.draggable = true;
+      card.addEventListener('dragstart', function (e) {
+        dragIdx = items.indexOf(item);
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', 'phieu'); } catch (x) {}
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', function () { dragIdx = -1; clearDropMarks(); card.classList.remove('dragging'); });
+      card.addEventListener('dragover', function (e) {
+        if (dragIdx < 0) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+        var r = card.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+        clearDropMarks();
+        card.classList.add(after ? 'drop-after' : 'drop-before');
+      });
+      card.addEventListener('drop', function (e) {
+        if (dragIdx < 0) return;
+        e.preventDefault();
+        var r = card.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+        var to = items.indexOf(item) + (after ? 1 : 0);
+        var from = dragIdx; dragIdx = -1; clearDropMarks();
+        if (from < to) to--;
+        moveItem(from, to);
+      });
       el.thumbs.appendChild(card);
 
       if (io) io.observe(cv);
@@ -206,14 +268,50 @@
     if (!io) pumpThumbs();
     el.countBadge.textContent = items.length;
     updateSel();
+    applyFilter();
+  }
+
+  function clearDropMarks() {
+    var c = el.thumbs.querySelectorAll('.drop-before,.drop-after');
+    for (var i = 0; i < c.length; i++) c[i].classList.remove('drop-before', 'drop-after');
+  }
+
+  function moveItem(from, to) {
+    if (from < 0 || from >= items.length || to < 0 || to >= items.length || from === to) return;
+    var curItem = items[cur];
+    var it = items.splice(from, 1)[0];
+    items.splice(to, 0, it);
+    cur = items.indexOf(curItem);
+    renderList();
+    markActive();
+    updateUi();
+    status('Đã đổi thứ tự: phiếu ' + (from + 1) + ' chuyển sang vị trí ' + (to + 1) + '.');
   }
 
   function selected() { return items.filter(function (x) { return x.sel; }); }
 
   function updateSel() {
-    var n = selected().length;
-    el.selCount.textContent = items.length ? ('In ' + n + '/' + items.length + ' trang') : '–';
+    var sel = selected();
+    var sheets = sel.reduce(function (a, x) { return a + (x.copies || 1); }, 0);
+    el.selCount.textContent = items.length ? ('In ' + sel.length + '/' + items.length + ' trang' + (sheets !== sel.length ? ' · ' + sheets + ' tờ' : '')) : '–';
     el.btnPrint.disabled = !items.length;
+  }
+
+  /* tìm nhanh theo tên file (không phân biệt hoa thường, bỏ dấu) */
+  var filterText = '';
+  function visibleIdx(i) {
+    if (!filterText) return true;
+    var it = items[i];
+    return norm(it.title + ' ' + it.fileName).indexOf(filterText) !== -1;
+  }
+  function applyFilter() {
+    var cards = el.thumbs.children, shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var ok = visibleIdx(i);
+      cards[i].hidden = !ok;
+      if (ok) shown++;
+    }
+    el.filtInfo.textContent = filterText ? ('Hiện ' + shown + '/' + items.length) : '';
   }
 
   function markActive() {
@@ -233,6 +331,7 @@
 
   function currentWidth(base) {
     var av = availSize();
+    if (settings.view === 'cmp') { av.w = (av.w - 16) / 2; av.h -= 30; }
     var w;
     if (zoomMode === 'fit') w = Math.min(av.w, av.h * base.w / base.h);
     else if (zoomMode === 'fitw') w = av.w;
@@ -264,6 +363,7 @@
   }
 
   function redrawOrig(item, seq) {
+    el.paperBox.classList.remove('cmp'); el.figCmp.hidden = true;
     Lens.setSource(null);
     setChips([{ text: 'Đang xem bản scan gốc (chưa xử lý, không phải tờ sẽ in)' }]);
     Viewer.baseSize(item).then(function (base) {
@@ -301,16 +401,27 @@
 
   function redrawSheet(item, seq) {
     Viewer.cancelMain();
+    var cmp = settings.view === 'cmp';
+    el.paperBox.classList.toggle('cmp', cmp); el.figCmp.hidden = !cmp;
     var w = currentWidth(A4PT);
     setZoomLabel(A4PT, w);
     el.loading.textContent = 'Đang xử lý tờ in…';
     el.loading.hidden = false;
-    Sheet.get(item, optsFor(item)).then(function (res) {
-      if (res.stale || seq !== redrawSeq || items[cur] !== item) return;
+    var jobs = [Sheet.get(item, optsFor(item)).then(function (res) {
+      if (res.stale || seq !== redrawSeq || items[cur] !== item) return { stale: true };
       paintSheet(res.out, w);
       showInfo(res.info);
+      if (cmp && item.rot) {
+        var chips = el.chips, n = document.createElement('span');
+        n.className = 'chip warn'; n.textContent = 'Bản gốc bên trái chưa xoay'; chips.appendChild(n);
+      }
       Lens.setSource(res.out);
-      el.loading.hidden = true;
+      return { stale: false };
+    })];
+    if (cmp) jobs.push(Viewer.drawMain(item, el.cmpCanvas, w));
+    Promise.all(jobs).then(function (r) {
+      if (r[0] && r[0].stale) return;
+      if (seq === redrawSeq) el.loading.hidden = true;
     }).catch(failDraw);
   }
 
@@ -325,7 +436,7 @@
 
   function updateUi() {
     var has = items.length > 0;
-    var sheet = settings.view === 'sheet';
+    var sheet = settings.view !== 'orig';          // 'sheet' hoặc 'cmp' đều có tờ in
     el.empty.hidden = has;
     el.paperBox.hidden = !has;
     if (!has) { el.loading.hidden = true; setChips([]); }
@@ -336,9 +447,10 @@
     el.btnFit.classList.toggle('on', zoomMode === 'fit');
     el.btnFitW.classList.toggle('on', zoomMode === 'fitw');
 
-    el.viewSheet.classList.toggle('on', sheet);
-    el.viewOrig.classList.toggle('on', !sheet);
-    el.viewSheet.disabled = el.viewOrig.disabled = !has;
+    el.viewSheet.classList.toggle('on', settings.view === 'sheet');
+    el.viewOrig.classList.toggle('on', settings.view === 'orig');
+    el.viewCmp.classList.toggle('on', settings.view === 'cmp');
+    el.viewSheet.disabled = el.viewOrig.disabled = el.viewCmp.disabled = !has;
     el.optbar.classList.toggle('off', !has || !sheet);
     el.btnLens.classList.toggle('on', settings.lens);
     el.optbar2.classList.toggle('off', !has || !sheet);
@@ -386,7 +498,7 @@
   /* ---------- xoay trang ---------- */
   function rotate(d) {
     var it = items[cur];
-    if (!it || settings.view !== 'sheet') return;
+    if (!it || settings.view === 'orig') return;
     it.rot = ((it.rot || 0) + d + 4) % 4;
     if (it._rotEl) {
       it._rotEl.hidden = !it.rot;
@@ -470,6 +582,7 @@
 
   el.viewSheet.addEventListener('click', function () { setView('sheet'); });
   el.viewOrig.addEventListener('click', function () { setView('orig'); });
+  el.viewCmp.addEventListener('click', function () { setView('cmp'); });
   el.btnRotL.addEventListener('click', function () { rotate(-1); });
   el.btnRotR.addEventListener('click', function () { rotate(1); });
   el.optDeskew.addEventListener('change', function () { settings.deskew = el.optDeskew.checked; redraw(); });
@@ -486,14 +599,16 @@
   el.selAll.addEventListener('click', function () { setAllSel(true); });
   el.selNone.addEventListener('click', function () { setAllSel(false); });
   function setAllSel(v) {
-    items.forEach(function (x) { x.sel = v; });
     var boxes = el.thumbs.querySelectorAll('.thumb');
     for (var i = 0; i < boxes.length; i++) {
+      if (!visibleIdx(i)) continue;            // đang tìm kiếm: chỉ áp cho các phiếu đang hiện
+      items[i].sel = v;
       boxes[i].classList.toggle('picked', v);
       var c = boxes[i].querySelector('.thumb-chk'); if (c) c.checked = v;
     }
     updateSel();
   }
+  el.searchBox.addEventListener('input', function () { filterText = norm(el.searchBox.value.trim()); applyFilter(); });
 
   function openPrint() {
     var list = [];
@@ -501,7 +616,7 @@
     if (!list.length) { toast('Chưa chọn trang nào để in. Hãy tick ô vuông ở danh sách bên trái.', true); return; }
     Printer.open({
       pages: list, optsFor: optsFor, bw: { level: settings.level, thick: settings.thick },
-      onJump: function (idx) { if (settings.view !== 'sheet') { settings.view = 'sheet'; } select(idx); }
+      onJump: function (idx) { if (settings.view === 'orig') { settings.view = 'sheet'; } select(idx); }
     });
   }
   function openTest() {
@@ -533,7 +648,8 @@
     else if (k === 'r') { rotate(1); }
     else if (k === 'R') { rotate(-1); }
     else if (k === 'l' || k === 'L') { toggleLens(); }
-    else if (k === 'g' || k === 'G') { setView(settings.view === 'sheet' ? 'orig' : 'sheet'); }
+    else if (k === 'g' || k === 'G') { setView(settings.view === 'orig' ? 'sheet' : 'orig'); }
+    else if (k === 'c' || k === 'C') { setView(settings.view === 'cmp' ? 'sheet' : 'cmp'); }
   });
 
   window.addEventListener('resize', function () {

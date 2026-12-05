@@ -1,6 +1,6 @@
 /* ===== Cấu hình chung (sửa số ở đây, không cần sửa nơi khác) ===== */
 var CONFIG = {
-  version: 'v1.2',
+  version: 'v1.3',
   maxFileMB: 100,          // file PDF lớn hơn số này sẽ bị từ chối
   maxPages: 300,           // tổng số trang tối đa trong danh sách
   thumbWidth: 150,         // bề rộng hình nhỏ (px)
@@ -55,6 +55,9 @@ var CONFIG = {
     angleMax: 4,           // chỉ nắn thẳng trong khoảng ±4 độ
     angleMin: 0.1,         // nghiêng ít hơn số này thì bỏ qua
     angleGain: 1.02,       // phải rõ hơn 2% so với không xoay mới tin
+    qualWin: 600,          // đo độ nét trên vùng 600x600 điểm (300 dpi) nhiều chữ nhất
+    sharpWarn: 0.60,       // độ nét thấp hơn mức này thì báo "có thể mờ" (scan tốt đo được 0,98; mờ vừa 0,46)
+    contrastWarn: 140,     // chênh sáng giữa nền và mực thấp hơn mức này thì báo "chữ nhạt"
     strayWarn: 25          // số điểm đậm nằm ngoài vùng cắt để báo "kiểm tra"
   }
 };

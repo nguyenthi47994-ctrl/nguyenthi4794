@@ -19,6 +19,14 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 - Chữ ký: đỏ, xanh dương, xanh nhạt; dòng kẻ bảng xám nhạt.
 
 ## Phiên bản
+- v1.3 (05/12/2026): HOÀN THIỆN. (1) Cảnh báo ảnh mờ / chữ nhạt: đo độ nét + tương phản trên vùng nhiều chữ nhất (300 dpi);
+  đã đo thử: scan thật nét 0,98 và tương phản 255; mờ nhẹ 0,68, mờ vừa 0,46, mờ nặng 0,28; nhạt 181/129/91.
+  Ngưỡng báo: nét < 0,60, tương phản < 140 (config.js: analysis.sharpWarn, contrastWarn). Hiện ở dải dưới đáy + hộp thoại In.
+  (2) Chế độ "So sánh" (phím C): Bản gốc bên trái, Tờ in bên phải. (3) Số bản in 1-9 cho từng phiếu (nút − + trên hình nhỏ),
+  in/PDF lặp trang liền nhau; hộp thoại ghi "Sẽ in X tờ (Y trang, có nhân bản)". (4) Đổi thứ tự: nút ▲ ▼ hoặc kéo thả khung.
+  (5) Ô "Tìm theo tên file" (không phân biệt hoa thường, bỏ dấu); khi đang lọc, Chọn hết / Bỏ chọn chỉ áp cho phiếu đang hiện.
+  Gọn hàng tùy chọn về 1 dòng. Tự test bằng Chrome: các bài thử cũ vẫn đạt (nắn thẳng 6 góc sai 0,00°; PDF/in đúng số tờ).
+  Hình nhỏ vẫn là bản gốc, không xoay theo nút Xoay; "nhảy tới trang nghi vấn" chỉ có trong hộp thoại In (nút "Xem trang này").
 - v1.2 (05/12/2026): TRẮNG ĐEN RÕ + IN. Tờ in A4 giờ hiện đúng hình sẽ in (đen trắng): lấy mức đậm nhất của 3 màu
   (chữ ký đỏ/xanh -> đen), chia theo nền từng vùng (nền trắng tinh, bỏ ố/bóng), đường cong độ đậm 5 mức
   (1 Nhạt .. 5 Rất đậm, mặc định 3), nét chữ Thường / Dày nhẹ / Dày vừa. Đổi độ đậm ~0,2-0,5 giây.
@@ -55,8 +63,7 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 
 ## Kế hoạch
 - v1.1: cắt phần trắng thừa, nắn thẳng (nếu nghiêng), phóng to vừa A4 có lề đều, xem trước đúng tờ giấy.
-- v1.3: cảnh báo mờ/tối thêm, so sánh gốc/xử lý, số bản in, kéo thả đổi thứ tự, tìm tên file, nút nhảy tới trang nghi vấn;
-  hoàn thiện sau khi Thi in thử máy thật (ước tính 30% cần chỉnh độ đậm).
+- Sau v1.3: chỉ chỉnh theo kết quả Thi in thử máy thật (ước tính 30% cần chỉnh độ đậm) và theo lỗi Thi báo.
 
 ## Lưu ý đo được
 - Phiếu mẫu đã gần kín bề ngang giấy (chữ cách mép ~4 mm) nên "phóng to" chỉ ×0,96 (lề Vừa 10 mm) đến ×1,0 (lề Hẹp 8 mm).
@@ -65,6 +72,6 @@ sau đó cắt đẹp + in A4 bằng máy in đen trắng thật rõ, đúng vă
 - Hình nhỏ ở danh sách vẫn là bản gốc (chưa xử lý) để nhanh.
 
 ## Việc đang chờ
-- Thi test v1.0 + v1.1 bằng PDF thật và báo kết quả (tiêu đề + log.txt + ảnh lỗi nếu có).
+- Thi test v1.0-v1.3 bằng PDF thật + in thử máy thật và báo kết quả (tiêu đề + log.txt + ảnh lỗi nếu có).
 - Chưa thử Windows 7, CHƯA IN MÁY GIẤY THẬT (hộp thoại in của Chrome chỉ test giả lập bằng page.pdf).
 - Lưu PDF cần Chrome có CompressionStream (Chrome 80+); bản cũ hơn dùng In rồi chọn Lưu dưới dạng PDF.

@@ -121,6 +121,8 @@ var Printer = (function () {
     var w = [];
     if (info.blank) w.push('Trang gần như trắng');
     if (info.strayWarn) w.push('Có nét đậm nằm ngoài vùng cắt (' + info.stray + '), hãy xem Bản gốc');
+    if (info.blurWarn) w.push('Ảnh có thể bị mờ (độ nét ' + info.sharp.toFixed(2).replace('.', ',') + '), nên soi kính lúp');
+    if (info.faintWarn) w.push('Chữ nhạt (scan nhạt), nên tăng độ đậm hoặc scan lại');
     if (info.bgLow) w.push('Nền giấy tối bất thường');
     if (!deskewOn && Math.abs(info.detected) >= 0.3) w.push('Tờ đang nghiêng ' + Math.abs(info.detected).toFixed(2).replace('.', ',') + '° (đã tắt nắn thẳng)');
     if (Math.abs(info.applied) > 2) w.push('Tờ nghiêng nhiều (' + Math.abs(info.applied).toFixed(2).replace('.', ',') + '°), nên kiểm tra');
@@ -175,8 +177,10 @@ var Printer = (function () {
       sum.hidden = false;
       sum.innerHTML = '';
       var b = document.createElement('b');
-      b.textContent = 'Sẽ in ' + n + ' tờ A4';
+      var sheets = results.reduce(function (a, x) { return a + (x.pg.item.copies || 1); }, 0);
+      b.textContent = 'Sẽ in ' + sheets + ' tờ A4';
       sum.appendChild(b);
+      if (sheets !== n) sum.appendChild(document.createTextNode(' (' + n + ' trang, có nhân bản)'));
       sum.appendChild(document.createTextNode(' · đen trắng · độ đậm ' + ctx.bw.level + ' (' + CONFIG.bw.levels[ctx.bw.level].label + ') · nét ' + CONFIG.bw.thickLabels[ctx.bw.thick].toLowerCase()));
       var ul = $('dpWarn'); ul.innerHTML = '';
       var any = false;
@@ -203,16 +207,23 @@ var Printer = (function () {
     $('dlgTest').hidden = true;
   }
 
+  /* mỗi trang lặp lại đúng số bản đã đặt (các bản của 1 phiếu nằm liền nhau) */
+  function expanded() {
+    var out = [];
+    cur.results.forEach(function (x) { for (var c = 0; c < (x.pg.item.copies || 1); c++) out.push(x); });
+    return out;
+  }
+
   function doPrint() {
     if (!cur || !cur.results.length) return;
-    var blobs = cur.results.map(function (x) { return x.r.png; });
+    var blobs = expanded().map(function (x) { return x.r.png; });
     close();
     printBlobs(blobs);
   }
 
   function doPdf() {
     if (!cur || !cur.results.length || !canZip) return;
-    var pages = cur.results.map(function (x) { return { z: x.r.z, w: x.r.w, h: x.r.h }; });
+    var pages = expanded().map(function (x) { return { z: x.r.z, w: x.r.w, h: x.r.h }; });
     download(buildPdf(pages), 'Phieu_in_' + stamp() + '.pdf');
     $('dpProgText').textContent = '';
   }
