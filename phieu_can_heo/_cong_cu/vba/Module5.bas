@@ -1,4 +1,5 @@
-' ===== Module5 - v1.1 =====
+' ===== Module5 - v1.2 =====
+' v1.2: nut vua bam chi AN di (khong xoa ngay) -> chua loi "not enough memory" khi dong file mau
 ' Nut "BAM VAO TAO FILE" -> hien bang chon loai hang (5 nut + Huy)
 ' Chon xong -> ghi ngay J1, tao file moi, xoa nut trong file moi, chuyen qua file moi (giu nguyen nhu v1.0)
 ' Nguon viet tieng Viet UTF-8; cong cu build tu doi chu co dau thanh ChrW().
@@ -52,7 +53,7 @@ Public Sub ChonLoaiKhac()
 End Sub
 
 Public Sub HuyChon()
-    XoaBangChon
+    AnBangChon
 End Sub
 
 ' ---------- Ve bang chon ----------
@@ -161,6 +162,25 @@ Private Sub XoaBangChon()
     If DaMoKhoa Then ws.Protect Password:=MK_SHEET
 End Sub
 
+' An bang chon (dung khi vua bam 1 nut tren bang: khong duoc xoa chinh nut dang chay macro)
+Private Sub AnBangChon()
+    Dim ws As Worksheet
+    Dim i As Long
+    Dim DaMoKhoa As Boolean
+
+    Set ws = ThisWorkbook.Worksheets(1)
+    For i = 1 To ws.Shapes.Count
+        If Left$(ws.Shapes(i).Name, Len(TEN_BANG)) = TEN_BANG Then
+            If Not DaMoKhoa Then
+                ws.Unprotect Password:=MK_SHEET
+                DaMoKhoa = True
+            End If
+            ws.Shapes(i).Visible = False
+        End If
+    Next i
+    If DaMoKhoa Then ws.Protect Password:=MK_SHEET
+End Sub
+
 ' Bo ky tu khong dung duoc trong ten file, bo khoang trang thua, toi da 60 ky tu
 Private Function LamSachTen(ByVal s As String) As String
     Dim KyTuCam As Variant
@@ -199,8 +219,8 @@ Private Sub ChayTaoFile(ByVal TenLoai As String)
     Dim i As Long
     Dim TenHinh As String, MacroHinh As String
 
-    ' Xoa bang chon truoc de file moi khong dinh bang
-    XoaBangChon
+    ' An bang chon (khong xoa nut dang bam). File moi se xoa bang o Buoc 6.
+    AnBangChon
 
     Set FSO = CreateObject("Scripting.FileSystemObject")
 

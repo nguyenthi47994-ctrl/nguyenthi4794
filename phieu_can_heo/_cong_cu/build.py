@@ -111,7 +111,22 @@ def lo_make_vba(src_xlsm, modules, tmp_out):
             if lib.hasByName(name):
                 lib.replaceByName(name, full)
             else:
+                # module moi: phai khai bao module info thi LO moi xuat ra vbaProject.bin
+                from com.sun.star.script import ModuleInfo
+                mi = ModuleInfo()
+                mi.ModuleType = uno.getConstantByName("com.sun.star.script.ModuleType.NORMAL")
+                if not lib.hasModuleInfo(name):
+                    lib.insertModuleInfo(name, mi)
                 lib.insertByName(name, full)
+        # sheet moi (Giay Nguon, codeName Sheet2): tao module tai lieu rong neu chua co
+        if not lib.hasByName("Sheet2"):
+            from com.sun.star.script import ModuleInfo
+            mi = ModuleInfo()
+            mi.ModuleType = uno.getConstantByName("com.sun.star.script.ModuleType.DOCUMENT")
+            mi.ModuleObject = doc.Sheets.getByIndex(1)
+            if not lib.hasModuleInfo("Sheet2"):
+                lib.insertModuleInfo("Sheet2", mi)
+            lib.insertByName("Sheet2", "Rem Attribute VBA_ModuleType=VBADocumentModule\nOption VBASupport 1\n")
         doc.storeToURL(uno.systemPathToFileUrl(os.path.abspath(tmp_out)),
                        (P("FilterName", "Calc MS Excel 2007 VBA XML"),))
         doc.close(True)
