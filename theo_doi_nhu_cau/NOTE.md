@@ -1,5 +1,5 @@
 # NOTE – Theo dõi nhu cầu gửi lên (Tổ Tươi Sống)
-**Phiên bản hiện tại: v1.4** – bản dùng thật có khóa nằm ở `ban_co_mat_khau/` (không đưa lên GitHub; có thêm bản nút xám dự phòng `..._nut_xam_du_phong.xlsm`); bản mẫu không khóa: `Theo_doi_Nhu_cau_v1.4_MAU_khong_khoa.xlsm`. Bản cũ v1.0–v1.3 ở `_backup/`.
+**Phiên bản hiện tại: v1.5** – bản dùng thật có khóa nằm ở `ban_co_mat_khau/` (không đưa lên GitHub; có thêm bản nút xám dự phòng `..._nut_xam_du_phong.xlsm`); bản mẫu không khóa: `Theo_doi_Nhu_cau_v1.5_MAU_khong_khoa.xlsm`. Bản cũ v1.0–v1.4 ở `_backup/`.
 
 ## Lựa chọn đã chốt (Thi "ok hết đề xuất", 06/12/2026)
 - Tính theo **tháng cần dùng** (phiếu gửi 02/12/2026 xin cho T1/2027 → tính vào T1/2027). Tháng dùng = tháng sau ngày gửi, sửa được.
@@ -22,12 +22,16 @@
 - Hai trang THEO DÕI: nút **SANG NĂM MỚI** (ô S3): lưu `Sao_luu\NAM_<năm>_<tên file>.xlsm`, đổi ô năm B3 của cả 2 bảng sang năm sau (bắt đầu lại từ T1). Lịch sử cũ giữ nguyên để tính TB năm trước. LỊCH SỬ chứa 2000 dòng (~6 năm).
 - Test LibreOffice 45/45 (kể cả gợi ý, năm trước, sang năm mới). Chưa thử Excel thật.
 
+## Thêm ở v1.5 (Thi 07/12/2026 mở v1.4 trong Excel thật: nút màu hiện đẹp; chọn "1 2" = IN PHIẾU + biểu đồ)
+- Sheet `BIỂU ĐỒ` (Sheet7, nằm sau THEO DÕI VPP): ô vàng B3 = năm, B4 = mặt hàng (danh sách); bảng T1–T12 năm chọn / năm trước / đường trung bình; biểu đồ cột (năm chọn xanh đậm, năm trước xám) + đường TB cam; tiêu đề lấy từ ô A11 (kèm % so với năm trước). Nút VỀ TRANG NHẬP.
+- Test LibreOffice 50/51 (1 lỗi là do tôi tính nhầm tháng trong bài test, không phải lỗi file). Chưa xác nhận biểu đồ trên Excel thật (tiêu đề lấy từ ô có thể hiện chậm).
+
 ## Việc còn lại / chờ Thi
-- IN PHIẾU tự điền theo mẫu Word/Excel (chưa làm, cần chọn mẫu), biểu đồ.
+- IN PHIẾU tự điền theo mẫu Word/Excel (chưa làm). Mẫu Word BM01-QT-ĐHSX-01 / BM02 có cột: MÃ VẬT TƯ, TÊN, ĐVT, NHU CẦU, TỒN KHO, BÌNH QUÂN/THÁNG, THÁNG 01, THỜI GIAN NHẬP HÀNG, LÝ DO; ký: Giám đốc ĐHSX, Trưởng đơn vị, Người lập. Có thể điền BÌNH QUÂN/THÁNG từ app. Đang chờ Thi chọn cách làm (xem câu hỏi cuối phiên 07/12/2026).
 - Thi chưa trả lời: màng co, bút mỡ, mực ribbon, tem cân, kim bấm 24/6, ổ điện, sổ caro có gửi tháng này không.
 
 ## Công cụ build (`_cong_cu/`)
-- `nhu_cau.bas` (nguồn VBA, chú thích không dấu) → `vba_convert.py` (đổi chữ có dấu thành ChrW, kiểm lỗi) → `make_vba_stub.py` (LibreOffice tạo vbaProject.bin) → `build_v14.py` (xlsxwriter + vá XML nút) ; dữ liệu mặt hàng ở `data.py`.
+- `nhu_cau.bas` (nguồn VBA, chú thích không dấu) → `vba_convert.py` (đổi chữ có dấu thành ChrW, kiểm lỗi) → `make_vba_stub.py` (LibreOffice tạo vbaProject.bin) → `build_v15.py` (xlsxwriter + vá XML nút) ; dữ liệu mặt hàng ở `data.py`.
 - Bài học: MsgBox mất dấu Việt; LibreOffice IsDate trả sai cho ô công thức ngày; LibreOffice không chịu tên biến `base` (đã đổi `tenGoc`); xlsxwriter không lưu kết quả tính nên LibreOffice phải calculateAll khi test.
 
 ## Trạng thái kiểm tra
