@@ -1,5 +1,5 @@
 Option Explicit
-' ===== PHIEU TANG CA - TO TUOI SONG - macro v1.2 =====
+' ===== PHIEU TANG CA - TO TUOI SONG - macro v2.0 =====
 ' File nguon UTF-8. Chu co dau chi viet trong "..." va boc bang V("...") -> luc tao file doi sang \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau). Nhap dung Application.InputBox.
 
@@ -8,6 +8,16 @@ Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr
 #Else
 Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
 #End If
+#If VBA7 Then
+Private Declare PtrSafe Function TaskDialogIndirect Lib "comctl32.dll" (ByVal pTaskConfig As LongPtr, ByRef pnButton As Long, ByVal pnRadioButton As LongPtr, ByVal pfVerificationFlagChecked As LongPtr) As Long
+Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
+#Else
+Private Declare Function TaskDialogIndirect Lib "comctl32.dll" (ByVal pTaskConfig As Long, ByRef pnButton As Long, ByVal pnRadioButton As Long, ByVal pfVerificationFlagChecked As Long) As Long
+Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal Destination As Long, ByVal Source As Long, ByVal Length As Long)
+#End If
+
+Private Const MK As String = "@@MK@@"        ' mat khau khoa sheet - dien luc tao file, khong luu trong ma nguon
+Private Const CT_RA As String = "@@CTRA@@"   ' cong thuc gio ra (gio vao + 9 tieng, kieu gio.phut)
 
 Private Const SH_DS As String = "DANH SACH"
 Private Const DS0 As Long = 5        ' dong dau bang nhan su
@@ -25,6 +35,7 @@ Private Const O_NGAY As String = "A5"
 Private Const GC0 As Long = 27       ' 3 dong ghi chu: D27, B28, B29
 Private Const SO0 As Long = 5        ' dong dau so tang ca
 Private Const SH_TH As String = "TONG HOP THANG"
+Private gCao(0 To 14) As Double      ' chieu cao dong phieu truoc khi in
 
 Private Const MB_OK As Long = 0
 Private Const MB_YESNOCANCEL As Long = 3
@@ -95,16 +106,213 @@ Private Function Giong(ByVal a As String, ByVal b As String) As Boolean
 End Function
 
 Private Sub MoKhoa(ByVal ws As Worksheet)
-    If ws.ProtectContents Then ws.Unprotect
+    If ws.ProtectContents Then ws.Unprotect Password:=MK
 End Sub
 
 Private Sub Khoa(ByVal ws As Worksheet)
-    ws.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True
+    If ws.Name = SH_SO Then
+        ' so: van cho loc (Excel). May nao khong nhan AllowFiltering thi khoa thuong
+        On Error Resume Next
+        ws.Protect Password:=MK, DrawingObjects:=True, Contents:=True, Scenarios:=True, AllowFiltering:=True
+        If Err.Number <> 0 Then
+            Err.Clear
+            If Not ws.ProtectContents Then ws.Protect Password:=MK, DrawingObjects:=True, Contents:=True, Scenarios:=True
+        End If
+        Err.Clear
+        On Error GoTo 0
+    Else
+        ws.Protect Password:=MK, DrawingObjects:=True, Contents:=True, Scenarios:=True
+    End If
 End Sub
 
+Private Function CongThucRa(ByVal r As Long) As String
+    CongThucRa = Replace(CT_RA, "{r}", CStr(r))
+End Function
+
+' Gio kieu gio.phut (19.30) <-> gia tri gio that cua Excel
+Private Function HM2T(ByVal v As Variant) As Double
+    Dim h As Long, m As Long
+    h = Int(CDbl(v))
+    m = CLng(Round((CDbl(v) - h) * 100, 0))
+    HM2T = (h * 60 + m) / 1440
+End Function
+
+Private Function T2HM(ByVal t As Variant) As Double
+    Dim m As Long
+    m = CLng(Round(CDbl(t) * 1440, 0)) Mod 1440
+    If m < 0 Then m = m + 1440
+    T2HM = Int(m / 60) + (m Mod 60) / 100
+End Function
+
+' Tach dong "YES = ...  NO = ...  CANCEL = ..." thanh chu tren nut
+Private Function TachNut(ByVal dong As String, ByRef nhan() As String) As Boolean
+    Dim t As String, seg() As String, i As Long, cur As Long, x As String, k As Long
+    t = Trim$(dong)
+    TachNut = False
+    If InStr(1, t, "=") = 0 Then Exit Function
+    If Not (t Like "YES[ =]*" Or t Like "NO[ =]*" Or t Like "CANCEL[ =]*") Then Exit Function
+    Do While InStr(1, t, "   ") > 0
+        t = Replace(t, "   ", "  ")
+    Loop
+    seg = Split(t, "  ")
+    cur = -1
+    For i = 0 To UBound(seg)
+        x = Trim$(seg(i))
+        k = -1
+        If x Like "YES" Or x Like "YES[ =]*" Then
+            k = 0: x = Mid$(x, 4)
+        ElseIf x Like "NO" Or x Like "NO[ =]*" Then
+            k = 1: x = Mid$(x, 3)
+        ElseIf x Like "CANCEL" Or x Like "CANCEL[ =]*" Then
+            k = 2: x = Mid$(x, 7)
+        End If
+        If k >= 0 Then cur = k
+        x = Trim$(x)
+        If Left$(x, 1) = "=" Then x = Trim$(Mid$(x, 2))
+        If cur >= 0 And x <> "" Then
+            If nhan(cur) <> "" Then nhan(cur) = nhan(cur) & " "
+            nhan(cur) = nhan(cur) & x
+        End If
+    Next i
+    TachNut = (cur >= 0)
+End Function
+
 '@@HOI_BEGIN
+Private Function KieuCu() As Boolean
+    On Error Resume Next
+    KieuCu = (Trim$(SS(ThisWorkbook.Worksheets("LY DO").Range("E4").Value)) = V("Cũ"))
+    On Error GoTo 0
+End Function
+
+Private Function HoiCu(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
+    HoiCu = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H40000)
+End Function
+
+' Hop hoi: kieu MOI (TaskDialog, nut ghi ro viec) - loi thi tu ve kieu CU (MessageBox)
 Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
-    Hoi = MessageBoxW(Application.hWnd, StrPtr(noiDung), StrPtr(tieuDe), kieu Or &H40000)
+    Dim kq As Long
+    kq = 0
+    If Not KieuCu() Then
+        On Error Resume Next
+        kq = HoiMoi(noiDung, tieuDe, kieu)
+        If Err.Number <> 0 Then kq = 0
+        Err.Clear
+        On Error GoTo 0
+    End If
+    If kq = 0 Then kq = HoiCu(noiDung, tieuDe, kieu)
+    Hoi = kq
+End Function
+
+Private Sub PutL(ByRef b() As Byte, ByVal off As Long, ByVal v As Long)
+    CopyMemory VarPtr(b(off)), VarPtr(v), 4
+End Sub
+
+#If VBA7 Then
+Private Sub PutP(ByRef b() As Byte, ByVal off As Long, ByVal v As LongPtr)
+#Else
+Private Sub PutP(ByRef b() As Byte, ByVal off As Long, ByVal v As Long)
+#End If
+#If Win64 Then
+    CopyMemory VarPtr(b(off)), VarPtr(v), 8
+#Else
+    CopyMemory VarPtr(b(off)), VarPtr(v), 4
+#End If
+End Sub
+
+Private Function HoiMoi(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
+    Dim dong() As String, i As Long, chinh As String, phu As String, daXongChinh As Boolean
+    Dim nhan(0 To 2) As String, coNhan As Boolean, nut As Long, nutMacDinh As Long, ico As Long
+    Dim cfg() As Byte, btn() As Byte, nb As Long, ids(0 To 2) As Long, lbl(0 To 2) As String, res As Long, hr As Long
+    Dim SZ As Long, PS As Long, BS As Long, o As Long, coDong As Long
+    Dim hwndCha As LongPtr
+
+    dong = Split(Replace(noiDung, vbCrLf, vbLf), vbLf)
+    For i = 0 To UBound(dong)
+        If TachNut(dong(i), nhan) Then
+            coNhan = True
+        ElseIf Not daXongChinh Then
+            If Trim$(dong(i)) = "" Then
+                If chinh <> "" Then daXongChinh = True
+            Else
+                chinh = chinh & IIf(chinh = "", "", vbLf) & Trim$(dong(i))
+            End If
+        Else
+            phu = phu & dong(i) & vbLf
+        End If
+    Next i
+    Do While Right$(phu, 1) = vbLf
+        phu = Left$(phu, Len(phu) - 1)
+    Loop
+
+    ' nut
+    nut = kieu And 7
+    If nut = MB_YESNO Or nut = MB_YESNOCANCEL Then
+        If coNhan Then
+            If nhan(0) = "" Then nhan(0) = V("Đồng ý")
+            If nhan(1) = "" Then nhan(1) = V("Không")
+            ids(0) = IDYES: lbl(0) = nhan(0)
+            ids(1) = IDNO: lbl(1) = nhan(1)
+            nb = 2
+            If nut = MB_YESNOCANCEL Then
+                If nhan(2) = "" Then nhan(2) = V("Thôi")
+                ids(2) = 2: lbl(2) = nhan(2)
+                nb = 3
+            End If
+        End If
+    End If
+    nutMacDinh = IIf(nut = MB_OK, 1, IDYES)
+    If (kieu And MB_DEFBUTTON2) <> 0 Then nutMacDinh = IDNO
+    If (kieu And MB_DEFBUTTON3) <> 0 Then nutMacDinh = 2
+
+    Select Case (kieu And &H70)
+        Case MB_ICONERROR: ico = &HFFFE&
+        Case MB_ICONWARNING: ico = &HFFFF&
+        Case Else: ico = &HFFFD&
+    End Select
+
+#If Win64 Then
+    PS = 8: SZ = 160: BS = 12
+#Else
+    PS = 4: SZ = 96: BS = 8
+#End If
+    ReDim cfg(0 To SZ - 1)
+    hwndCha = Application.hWnd
+    o = 0
+    PutL cfg, o, SZ: o = o + 4                          ' cbSize
+    PutP cfg, o, hwndCha: o = o + PS                    ' hwndParent
+    o = o + PS                                          ' hInstance
+    PutL cfg, o, &H1008& Or IIf(nb > 0, &H10&, 0): o = o + 4  ' dwFlags: cho phep Esc, giua cua so, nut dang lien ket
+    If nb = 0 Then
+        Select Case nut
+            Case MB_YESNO: PutL cfg, o, 2 Or 4
+            Case MB_YESNOCANCEL: PutL cfg, o, 2 Or 4 Or 8
+            Case Else: PutL cfg, o, 1
+        End Select
+    End If
+    o = o + 4                                           ' dwCommonButtons
+    PutP cfg, o, StrPtr(tieuDe): o = o + PS             ' pszWindowTitle
+    PutP cfg, o, ico: o = o + PS                        ' pszMainIcon
+    PutP cfg, o, StrPtr(chinh): o = o + PS              ' pszMainInstruction
+    PutP cfg, o, StrPtr(phu): o = o + PS                ' pszContent
+    PutL cfg, o, nb: o = o + 4                          ' cButtons
+    If nb > 0 Then
+        ReDim btn(0 To nb * BS - 1)
+        For i = 0 To nb - 1
+            PutL btn, i * BS, ids(i)
+            PutP btn, i * BS + 4, StrPtr(lbl(i))
+        Next i
+        PutP cfg, o, VarPtr(btn(0))
+    End If
+    o = o + PS                                          ' pButtons
+    PutL cfg, o, nutMacDinh: o = o + 4                  ' nDefaultButton
+    ' cac truong con lai = 0
+
+    hr = TaskDialogIndirect(VarPtr(cfg(0)), res, 0, 0)
+    If hr <> 0 Or res = 0 Then
+        HoiMoi = 0
+    Else
+        HoiMoi = res
+    End If
 End Function
 '@@HOI_END
 
@@ -244,7 +452,7 @@ Public Sub XoaDong(ByVal r As Long)
         Hoi V("Dòng này đang trống, không có gì để xóa."), tieuDe, MB_OK Or MB_ICONINFO
         Exit Sub
     End If
-    msg = V("XÓA NGƯỜI NÀY?\n────────────────────────\n\n") & _
+    msg = V("XÓA NGƯỜI NÀY?\n\n") & _
           V("     STT:           ") & (r - DS0 + 1) & vbCrLf & _
           V("     Tên gọi:       ") & ten & vbCrLf & _
           V("     Họ và tên:     ") & ht & vbCrLf & _
@@ -355,13 +563,13 @@ Private Function QuaKiemTra(ByVal tieuDe As String, ByVal viec As String) As Boo
     Application.Calculate
     KiemTraPhieu loi, canh
     If loi <> "" Then
-        Hoi V("CHƯA ") & viec & V(" ĐƯỢC - PHIẾU CÒN LỖI:\n────────────────────────\n\n") & loi & _
+        Hoi V("CHƯA ") & viec & V(" ĐƯỢC - PHIẾU CÒN LỖI:\n\n") & loi & _
             IIf(canh <> "", V("\nNhắc thêm:\n") & canh, "") & V("\nHãy sửa rồi bấm lại."), tieuDe, MB_OK Or MB_ICONERROR
         QuaKiemTra = False
         Exit Function
     End If
     If canh <> "" Then
-        QuaKiemTra = (Hoi(V("PHIẾU CÓ CHỖ CẦN XEM LẠI:\n────────────────────────\n\n") & canh & _
+        QuaKiemTra = (Hoi(V("PHIẾU CÓ CHỖ CẦN XEM LẠI:\n\n") & canh & _
             V("\nYES = Vẫn ") & viec & V("        NO = Quay lại sửa"), tieuDe, MB_YESNO Or MB_ICONWARNING Or MB_DEFBUTTON2) = IDYES)
         Exit Function
     End If
@@ -369,10 +577,44 @@ Private Function QuaKiemTra(ByVal tieuDe As String, ByVal viec As String) As Boo
 End Function
 
 ' ---------- gop o ly do khi in ----------
+Private Function SoDongChu(ByVal t As String) As Long
+    ' uoc luong so dong khi xuong dong trong o ly do (khoang 32 chu / dong)
+    Dim p() As String, i As Long, n As Long
+    p = Split(Replace(t, vbCrLf, vbLf), vbLf)
+    For i = 0 To UBound(p)
+        n = n + Int((Len(p(i)) + 31) / 32)
+        If Len(p(i)) = 0 Then n = n + 1
+    Next i
+    If n < 1 Then n = 1
+    SoDongChu = n
+End Function
+
+' Dong co ly do dai: tang chieu cao cho du chu (s..e la 1 nhom gop)
+Private Sub DuChoChu(ByVal ws As Worksheet, ByVal s As Long, ByVal e As Long)
+    Dim t As String, can As Double, co As Double, r As Long
+    t = SS(ws.Cells(s, 8).Value)
+    If t = "" Then Exit Sub
+    If s = e Then
+        ' 1 dong: de Excel tu do chieu cao chinh xac, khong thap hon cu
+        co = ws.Rows(s).RowHeight
+        ws.Rows(s).AutoFit
+        If ws.Rows(s).RowHeight < co Then ws.Rows(s).RowHeight = co
+        Exit Sub
+    End If
+    can = SoDongChu(t) * 17 + 6
+    For r = s To e
+        co = co + ws.Rows(r).RowHeight
+    Next r
+    If can > co Then ws.Rows(e).RowHeight = ws.Rows(e).RowHeight + (can - co)
+End Sub
+
 Private Sub GopLyDo(ByRef luu As Variant)
     Dim ws As Worksheet, r As Long, s As Long
     Set ws = Ph
     luu = ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8)).Value
+    For r = P0 To P1
+        gCao(r - P0) = ws.Rows(r).RowHeight
+    Next r
     Application.DisplayAlerts = False
     r = P0
     Do While r <= P1
@@ -393,19 +635,23 @@ Private Sub GopLyDo(ByRef luu As Variant)
                 .VerticalAlignment = -4108
             End With
         End If
+        DuChoChu ws, s, r
         r = r + 1
     Loop
     Application.DisplayAlerts = True
 End Sub
 
 Private Sub BoGopLyDo(ByVal luu As Variant)
-    Dim ws As Worksheet
+    Dim ws As Worksheet, r As Long
     Set ws = Ph
+    For r = P0 To P1
+        If gCao(r - P0) > 0 Then ws.Rows(r).RowHeight = gCao(r - P0)
+    Next r
     Application.DisplayAlerts = False
     With ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8))
         .UnMerge
-        .WrapText = False
-        .ShrinkToFit = True
+        .WrapText = True
+        .ShrinkToFit = False
         .VerticalAlignment = -4108
         .Value = luu
     End With
@@ -502,7 +748,7 @@ End Function
 Private Function GioSo(ByVal tu As Variant, ByVal den As Variant) As Variant
     Dim x As Double
     If Not LaGio(tu) Or Not LaGio(den) Then GioSo = "": Exit Function
-    x = CDbl(den) - CDbl(tu)
+    x = HM2T(den) - HM2T(tu)
     If x < 0 Then x = x + 1
     GioSo = Round(x * 24, 2)
 End Function
@@ -515,7 +761,7 @@ End Function
 
 ' hoiTruoc=True: hoi xac nhan truoc khi luu (nut LUU PHIEU)
 Private Function GhiSo(ByVal hoiTruoc As Boolean) As Boolean
-    Dim ws As Worksheet, so_ As Worksheet, d As Date, r As Long, w As Long, n As Long, gc As String, tieuDe As String, cu As Long
+    Dim ws As Worksheet, so_ As Worksheet, d As Date, r As Long, w As Long, n As Long, gc As String, tieuDe As String, cu As Long, k As Long
     Set ws = Ph: Set so_ = So
     tieuDe = V("LƯU PHIẾU")
     GhiSo = False
@@ -539,10 +785,9 @@ Private Function GhiSo(ByVal hoiTruoc As Boolean) As Boolean
             so_.Cells(w, 3).Value = n
             so_.Cells(w, 4).Value = Gon(SS(ws.Cells(r, 1).Value))
             so_.Cells(w, 5).Value = SS(ws.Cells(r, 3).Value)
-            so_.Cells(w, 6).Value = ws.Cells(r, 4).Value
-            so_.Cells(w, 7).Value = ws.Cells(r, 5).Value
-            so_.Cells(w, 8).Value = ws.Cells(r, 6).Value
-            so_.Cells(w, 9).Value = ws.Cells(r, 7).Value
+            For k = 4 To 7
+                If LaGio(ws.Cells(r, k).Value) Then so_.Cells(w, k + 2).Value = HM2T(ws.Cells(r, k).Value)
+            Next k
             so_.Cells(w, 10).Value = GioSo(ws.Cells(r, 6).Value, ws.Cells(r, 7).Value)
             so_.Cells(w, 11).Value = SS(ws.Cells(r, 10).Value)
             so_.Cells(w, 12).Value = gc
@@ -554,6 +799,7 @@ Private Function GhiSo(ByVal hoiTruoc As Boolean) As Boolean
     If w - 1 > SO0 Then
         so_.Range(so_.Cells(SO0, 1), so_.Cells(w - 1, 13)).Sort Key1:=so_.Cells(SO0, 1), Order1:=1, Key2:=so_.Cells(SO0, 3), Order2:=1, Header:=2
     End If
+    Khoa so_
     GhiSo = True
     Hoi V("Đã lưu ") & n & V(" người - phiếu ngày ") & NgayChu(d) & V(" vào SỔ TĂNG CA.") & _
         IIf(cu > 0, V("\n(Đã thay ") & cu & V(" dòng cũ của ngày này.)"), ""), tieuDe, MB_OK Or MB_ICONINFO
@@ -609,7 +855,7 @@ Private Sub XoaNhap(ByVal ws As Worksheet)
     For r = P0 To P1
         ws.Cells(r, 1).ClearContents
         ws.Cells(r, 4).ClearContents
-        ws.Cells(r, 5).Formula = "=IF(D" & r & "="""","""",MOD(D" & r & "+9/24,1))"
+        ws.Cells(r, 5).Formula = CongThucRa(r)
         ws.Range(ws.Cells(r, 6), ws.Cells(r, 8)).ClearContents
     Next r
     ws.Cells(GC0, 4).ClearContents
@@ -700,14 +946,14 @@ Public Sub MoPhieuCu()
                 ws.Cells(w, 1).Value = SS(so_.Cells(r, 4).Value)
                 vao = so_.Cells(r, 6).Value
                 ra = so_.Cells(r, 7).Value
-                If LaGio(vao) Then ws.Cells(w, 4).Value = vao
+                If LaGio(vao) Then ws.Cells(w, 4).Value = T2HM(vao)
                 If LaGio(vao) And LaGio(ra) Then
-                    If Abs(CDbl(ra) - (CDbl(vao) + 9 / 24 - Int(CDbl(vao) + 9 / 24))) > 0.0001 Then ws.Cells(w, 5).Value = ra
+                    If Abs(T2HM(ra) - T2HM(CDbl(vao) + 9 / 24)) > 0.001 Then ws.Cells(w, 5).Value = T2HM(ra)
                 ElseIf LaGio(ra) Then
-                    ws.Cells(w, 5).Value = ra
+                    ws.Cells(w, 5).Value = T2HM(ra)
                 End If
-                If LaGio(so_.Cells(r, 8).Value) Then ws.Cells(w, 6).Value = so_.Cells(r, 8).Value
-                If LaGio(so_.Cells(r, 9).Value) Then ws.Cells(w, 7).Value = so_.Cells(r, 9).Value
+                If LaGio(so_.Cells(r, 8).Value) Then ws.Cells(w, 6).Value = T2HM(so_.Cells(r, 8).Value)
+                If LaGio(so_.Cells(r, 9).Value) Then ws.Cells(w, 7).Value = T2HM(so_.Cells(r, 9).Value)
                 ld = SS(so_.Cells(r, 11).Value)
                 If ld <> ldTruoc Or w = P0 Then ws.Cells(w, 8).Value = ld
                 ldTruoc = ld

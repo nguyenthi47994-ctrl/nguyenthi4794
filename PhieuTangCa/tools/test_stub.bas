@@ -50,5 +50,18 @@ Private Sub InThat(ByVal ws As Worksheet, ByVal xemTruoc As Boolean)
             If ws.Cells(r, 8).MergeArea.Row = r Then t = t & ws.Cells(r, 8).MergeArea.Address(False, False) & "=" & ws.Cells(r, 8).Value & ";"
         End If
     Next r
+    For r = 11 To 25
+        If ws.Rows(r).RowHeight > 34 Then t = t & " CAO" & r & "=" & Format$(ws.Rows(r).RowHeight, "0")
+    Next r
     gLog = gLog & "[IN xem=" & xemTruoc & "] GOP:" & t & Chr(10) & "~~" & Chr(10)
 End Sub
+
+Public Function TestTach(ByVal s As String) As String
+    Dim nhan(0 To 2) As String, ok As Boolean
+    ok = TachNut(V(s), nhan)
+    TestTach = IIf(ok, "1", "0") & "|" & nhan(0) & "|" & nhan(1) & "|" & nhan(2)
+End Function
+
+Public Function TestGio(ByVal v As Double) As String
+    TestGio = Format$(HM2T(v) * 1440, "0") & "|" & Format$(T2HM(HM2T(v)), "0.00")
+End Function

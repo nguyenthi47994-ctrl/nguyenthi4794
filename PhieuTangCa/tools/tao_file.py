@@ -9,7 +9,7 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.protection import SheetProtection
 
-VERSION = "v1.3"
+VERSION = "v2.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
@@ -200,12 +200,47 @@ def sheet_ly_do(wb):
     ws.conditional_formatting.add(f"A{LD0}:B{LD1}", FormulaRule(
         formula=[f'AND(MOD(ROW(),2)=1,TRIM($B{LD0})<>"")'], fill=PatternFill("solid", bgColor="E2EFDA")))
     ws.freeze_panes = "A4"
+    for i in range(LD0, LD1 + 1):
+        ws[f"B{i}"].protection = openpyxl.styles.Protection(locked=False)
+    # cai dat kieu hop thoai (du phong neu hop thoai moi bi loi tren may)
+    ws.column_dimensions["C"].width = 4
+    ws.column_dimensions["D"].width = 20
+    ws.column_dimensions["E"].width = 12
+    ws["D3"].value = "CÀI ĐẶT"
+    ws["D3"].font = f(12, True, "FFFFFF")
+    ws["D3"].fill = PatternFill("solid", fgColor="7F7F7F")
+    ws["D3"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.merge_cells("D3:E3")
+    ws["D4"].value = "Kiểu hộp thoại:"
+    ws["D4"].font = f(12, True)
+    ws["E4"].value = "Mới"
+    ws["E4"].font = f(12, True, "C00000")
+    ws["E4"].alignment = Alignment(horizontal="center")
+    ws["E4"].fill = PatternFill("solid", fgColor="FFF2CC")
+    ws["E4"].protection = openpyxl.styles.Protection(locked=False)
+    for k in ("D3", "E3", "D4", "E4"):
+        ws[k].border = BOX
+    dvh = DataValidation(type="list", formula1='"Mới,Cũ"', allow_blank=False, showErrorMessage=True,
+                         errorTitle="Kiểu hộp thoại", error="Chọn Mới hoặc Cũ")
+    dvh.add("E4")
+    ws.add_data_validation(dvh)
+    ws.merge_cells("D5:E7")
+    ws["D5"].value = "Mới = hộp hỏi đẹp, nút ghi rõ việc.\nNếu hộp hỏi bị lỗi, chọn Cũ."
+    ws["D5"].font = f(10, False, "7F7F7F", True)
+    ws["D5"].alignment = Alignment(wrap_text=True, vertical="top")
     return ws
 
 
 
+def cong_thuc_ra(r):
+    """Gio ra = gio vao + 9 tieng, kieu gio.phut (19.30 -> 4.30)"""
+    m = f"MOD(INT(D{r})*60+ROUND(MOD(D{r},1)*100,0)+540,1440)"
+    return f'=IF(D{r}="","",INT({m}/60)+MOD({m},60)/100)'
+
+
 P0, P1 = 11, 25          # 15 dong phieu
-GIO_FMT = 'hh"H"mm'
+GIO_FMT = '00.00'          # phieu: so gio.phut (19.30 = 19 gio 30)
+GIO_SO = 'hh"."mm'         # so: gia tri gio that, hien 19.30
 
 
 def doc_phieu_mau(path, ds):
@@ -220,9 +255,9 @@ def doc_phieu_mau(path, ds):
 
     def gio(v):
         if isinstance(v, dt.time):
-            return v
+            return round(v.hour + v.minute / 100, 2)
         m = re.match(r"\s*(\d{1,2})\s*[Hh:]\s*(\d{0,2})", str(v or ""))
-        return dt.time(int(m.group(1)) % 24, int(m.group(2) or 0)) if m else None
+        return round(int(m.group(1)) % 24 + int(m.group(2) or 0) / 100, 2) if m else None
     ngay = ws["G4"].value if isinstance(ws["G4"].value, dt.datetime) else None
     out = []
     for r in range(11, ws.max_row + 1):
@@ -261,7 +296,7 @@ def sheet_phieu(wb, ngay, mau):
     ws = wb.create_sheet("PHIEU TANG CA", 1)
     ws.sheet_properties.tabColor = "C55A11"
     ws.sheet_view.showGridLines = False
-    widths = {"A": 17, "B": 6, "C": 27, "D": 9, "E": 9, "F": 9, "G": 9, "H": 33, "I": 3, "J": 20, "K": 30}
+    widths = {"A": 17, "B": 6, "C": 27, "D": 10, "E": 10, "F": 10, "G": 10, "H": 33, "I": 3, "J": 20, "K": 30}
     for k, w in widths.items():
         ws.column_dimensions[k].width = w
     ws.column_dimensions["J"].hidden = True
@@ -334,7 +369,7 @@ def sheet_phieu(wb, ngay, mau):
 
     # --- 15 dong ---
     for r in range(P0, P1 + 1):
-        ws.row_dimensions[r].height = 25
+        ws.row_dimensions[r].height = 33
         last = (r == P1)
         a = ws[f"A{r}"]
         a.fill = VANG
@@ -345,7 +380,7 @@ def sheet_phieu(wb, ngay, mau):
         ws[f"B{r}"] = f'=IF(TRIM(A{r})="","",COUNTIF(A${P0}:A{r},"?*"))'
         ws[f"C{r}"] = (f'=IF(TRIM(A{r})="","",IFERROR(INDEX(\'DANH SACH\'!$C${DS0}:$C${DS1},'
                        f'MATCH(TRIM(A{r}),\'DANH SACH\'!$B${DS0}:$B${DS1},0)),"⚠ Không có trong danh sách"))')
-        ws[f"E{r}"] = f'=IF(D{r}="","",MOD(D{r}+9/24,1))'
+        ws[f"E{r}"] = cong_thuc_ra(r)
         ws[f"J{r}"] = (f'=IF(TRIM(A{r})="","",IF(TRIM(H{r})<>"",TRIM(H{r}),IF(TRIM(A{r - 1})="","",J{r - 1})))'
                        if r > P0 else f'=IF(TRIM(A{r})="","",TRIM(H{r}))')
         for k in "BCDEFGH":
@@ -354,7 +389,8 @@ def sheet_phieu(wb, ngay, mau):
             c.alignment = Alignment(horizontal="left" if k == "C" else "center", vertical="center",
                                     indent=1 if k == "C" else 0, shrink_to_fit=(k in "CH"))
             if k == "H":
-                c.alignment = Alignment(horizontal="left", vertical="center", indent=1, shrink_to_fit=True)
+                c.alignment = Alignment(horizontal="left", vertical="center", indent=1, wrap_text=True)
+                c.font = f(13)
                 c.border = Border(left=den, right=den, bottom=den if last else None)
             else:
                 c.border = Border(left=den, right=den, top=den, bottom=den)
@@ -416,9 +452,9 @@ def sheet_phieu(wb, ngay, mau):
     dv.add(f"A{P0}:A{P1}")
     dv2 = DataValidation(type="list", formula1="DS_LYDO", allow_blank=True, showErrorMessage=False)
     dv2.add(f"H{P0}:H{P1}")
-    dv3 = DataValidation(type="time", operator="between", formula1="0", formula2="0.999305555555556",
+    dv3 = DataValidation(type="custom", formula1=f"AND(ISNUMBER(D{P0}),D{P0}>=0,D{P0}<24,ABS(D{P0}*100-ROUND(D{P0}*100,0))<0.000001,MOD(ROUND(D{P0}*100,0),100)<60)",
                          allow_blank=True, showErrorMessage=True, errorTitle="Giờ sai",
-                         error="Gõ giờ có dấu hai chấm, ví dụ:  19:00   7:30   16:30")
+                         error="Gõ giờ kiểu  GIỜ.PHÚT  ví dụ:  19.00   7.30   16.30   (phút từ 00 đến 59)")
     dv3.add(f"D{P0}:G{P1}")
     dv4 = DataValidation(type="date", operator="between", formula1="36526", formula2="73051", allow_blank=True,
                          showErrorMessage=True, errorTitle="Ngày sai", error="Gõ ngày, ví dụ: 06/12/2026")
@@ -474,6 +510,11 @@ def sheet_phieu(wb, ngay, mau):
     ws.protection = SheetProtection(sheet=True, objects=True, scenarios=True,
                                     formatCells=True, formatColumns=True, formatRows=True,
                                     selectLockedCells=False, selectUnlockedCells=False)
+    ws["K23"].value = "Cách gõ giờ:  GIỜ.PHÚT\nVí dụ:  19.00   7.30   16.45\nGiờ ra tự = giờ vào + 9 tiếng\n(gõ đè được nếu ca khác)"
+    ws["K23"].font = f(11, False, "595959", True)
+    ws["K23"].alignment = Alignment(wrap_text=True, vertical="top", indent=1)
+    ws.merge_cells("K23:K25")
+    ws["K23"].border = Border(left=Side(style="thin", color="BFBFBF"))
     ws.sheet_view.selection[0].activeCell = f"A{P0}"
     ws.sheet_view.selection[0].sqref = f"A{P0}"
     return ws
@@ -520,7 +561,7 @@ def sheet_so(wb):
         c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         c.border = BOX
     ws.row_dimensions[4].height = 30
-    fmt = {1: "dd/mm/yyyy", 6: GIO_FMT, 7: GIO_FMT, 8: GIO_FMT, 9: GIO_FMT, 10: "0.0#", 13: "dd/mm/yyyy hh:mm"}
+    fmt = {1: "dd/mm/yyyy", 6: GIO_SO, 7: GIO_SO, 8: GIO_SO, 9: GIO_SO, 10: "0.0#", 13: "dd/mm/yyyy hh:mm"}
     for r in range(5, 1005):
         for i in range(1, 14):
             c = ws.cell(r, i)
@@ -706,8 +747,26 @@ def sheet_tong_hop(wb):
     return ws
 
 
-def build_bas(src_path, dst_path, test=False):
+def bao_ve(wb, mk):
+    """Khoa tat ca sheet bang mat khau, an cong thuc, khoa cau truc file."""
+    from openpyxl.workbook.protection import WorkbookProtection
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.value.startswith("=") and c.protection.locked:
+                    c.protection = openpyxl.styles.Protection(locked=True, hidden=True)
+        so = ws.title == "SO TANG CA"
+        ws.protection = SheetProtection(sheet=True, objects=True, scenarios=True,
+                                        formatCells=True, formatColumns=True, formatRows=True,
+                                        selectLockedCells=False, selectUnlockedCells=False,
+                                        autoFilter=not so, sort=True)
+        ws.protection.password = mk
+    wb.security = WorkbookProtection(workbookPassword=mk, lockStructure=True)
+
+
+def build_bas(src_path, dst_path, test=False, mk=""):
     src = open(src_path, encoding="utf-8").read()
+    src = src.replace("@@MK@@", mk).replace("@@CTRA@@", cong_thuc_ra("{r}").replace('"', '""'))
     if test:
         a, b = src.index("'@@HOI_BEGIN"), src.index("'@@HOI_END")
         src = src[:a] + open(os.path.join(HERE, "test_stub.bas"), encoding="utf-8").read() + src[b + len("'@@HOI_END"):]
@@ -736,13 +795,19 @@ def nut(ws, col, row, dx, w, text, macro, color):
     return {"x": x + dx, "y": y + 6, "w": w, "h": 44, "text": text, "macro": macro, "color": color, "size": 13}
 
 
-def main(goc, out, test=False):
+def main(goc, out, test=False, trong=False):
     from xlsm_tool import make_xlsm
+    mk = os.environ.get("PTC_MK", "")
+    if not mk:
+        sys.exit("Thieu mat khau: dat bien moi truong PTC_MK (khong ghi mat khau vao ma nguon).")
     ds = doc_danh_sach(goc)
     wb = openpyxl.Workbook()
     sheet_danh_sach(wb, ds)
     sheet_ly_do(wb)
     ngay, mau = doc_phieu_mau(goc, ds)
+    if trong:   # ban chinh thuc: phieu trong, ngay hom nay
+        import datetime as _dt
+        ngay, mau = _dt.datetime.combine(_dt.date.today(), _dt.time()), []
     sheet_phieu(wb, ngay, mau)
     sheet_so(wb)
     sheet_tinh_toan(wb)
@@ -751,11 +816,12 @@ def main(goc, out, test=False):
     pa = DefinedName("_xlnm.Print_Area", localSheetId=0,
                      attr_text=f"OFFSET('DANH SACH'!$A$1,0,0,4+MAX(1,COUNTIF('DANH SACH'!$C${DS0}:$C${DS1},\"?*\")),5)")
     wb["DANH SACH"].defined_names["_xlnm.Print_Area"] = pa
+    bao_ve(wb, mk)
     wb.properties.title = f"Phiếu Tăng Ca {VERSION}"
     tmp = tempfile.mkdtemp()
     xlsx = os.path.join(tmp, "t.xlsx")
     wb.save(xlsx)
-    bas = build_bas(os.path.join(HERE, "TangCa_src.bas"), os.path.join(tmp, "TangCa.bas"), test)
+    bas = build_bas(os.path.join(HERE, "TangCa_src.bas"), os.path.join(tmp, "TangCa.bas"), test, mk)
     vbin = os.path.join(tmp, "vbaProject.bin")
     subprocess.run([sys.executable, os.path.join(HERE, "lo_vba.py"), bas, vbin], check=True)
     ws = wb["DANH SACH"]
@@ -777,4 +843,4 @@ def main(goc, out, test=False):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], test=("--test" in sys.argv))
+    main(sys.argv[1], sys.argv[2], test=("--test" in sys.argv), trong=("--trong" in sys.argv))
