@@ -1,5 +1,5 @@
 # NOTE – Theo dõi nhu cầu gửi lên (Tổ Tươi Sống)
-**Phiên bản hiện tại: v1.1** – file `Theo_doi_Nhu_cau_v1.1.xlsm` (bản cũ v1.0 ở `_backup/`).
+**Phiên bản hiện tại: v1.2** – bản dùng thật có khóa nằm ở `ban_co_mat_khau/` (không đưa lên GitHub); bản mẫu không khóa: `Theo_doi_Nhu_cau_v1.2_MAU_khong_khoa.xlsm`. Bản cũ v1.0, v1.1 ở `_backup/`.
 
 ## Lựa chọn đã chốt (Thi "ok hết đề xuất", 06/12/2026)
 - Tính theo **tháng cần dùng** (phiếu gửi 02/12/2026 xin cho T1/2027 → tính vào T1/2027). Tháng dùng = tháng sau ngày gửi, sửa được.
@@ -7,18 +7,19 @@
 - Trung bình/tháng = Tổng năm ÷ số tháng có gửi. Sang năm: bắt đầu lại từ T1.
 - Thi giao Claude tự thiết kế form + nút tối ưu (06/12/2026).
 
-## Cấu trúc v1.1 (4 sheet, code name Sheet1–Sheet4)
-- `NHẬP` (Sheet1): ô C3 ngày gửi (=TODAY()), E3 tháng dùng, G3 năm dùng; lưới 60 dòng từ dòng 9: cột F = SL gửi lần này (vàng), G = ghi chú, H = kiểm tra (⚠ đã gửi tháng này / ▲ cao / ▼ thấp / ✔). Nút: LƯU PHIẾU, LÀM MỚI FORM, XÓA LẦN LƯU CUỐI, XEM BẢNG THEO DÕI.
-- `THEO DÕI NĂM` (Sheet2): B3 = năm xem; nút NHẬP PHIẾU MỚI.
-- `LỊCH SỬ` (Sheet3): 2000 dòng, cột J = mã lần lưu (để xóa lần lưu cuối). `DANH MỤC` (Sheet4): 30 mặt hàng/60.
-- Macro (module Module1): LuuPhieu, XoaLanLuuCuoi, LamMoi, DiTheoDoi, DiNhap. Tự sao lưu vào thư mục `Sao_luu` (giữ 30 bản) trước khi lưu/xóa; lỗi ghi `log.txt` cạnh file.
+## Cấu trúc v1.2 (Thi chê v1.1 "thô, xấu, nhỏ, khó nạp", hộp thoại mất dấu tiếng Việt, cần khóa sheet)
+- `NHẬP` (Sheet1), zoom 125%: C2 ngày gửi (=TODAY()), G2 tháng dùng, H2 năm dùng; A3 thanh thông báo màu; nút ở dòng 4: LƯU PHIẾU, LÀM MỚI FORM, XÓA LẦN LƯU CUỐI, XEM BẢNG THEO DÕI. Lưới dòng 7-66: B tên, C ĐVT, **D SL gửi lần này (vàng)**, E TB/tháng, F lần gần nhất, G ghi chú, H kiểm tra (⚠ ▲ ▼ ✔).
+- `THEO DÕI NĂM` (Sheet2): B3 = năm; `LỊCH SỬ` (Sheet3): cột J = mã lần lưu; `DANH MỤC` (Sheet4): 30 mặt hàng / 60.
+- Hộp thoại tiếng Việt: dùng MessageBoxW (API Windows) vì MsgBox của VBA mất dấu trên máy tiếng Anh (bài học từ file chấm công). Kết quả thao tác hiện thêm trên thanh A3.
+- Khóa sheet: cả 4 sheet khóa bằng mật khẩu do Thi đặt (KHÔNG ghi vào đây/GitHub; build bằng biến môi trường XLS_PASS). Chỉ mở ô nhập (NHẬP: C2,G2,H2,D,G, thanh A3; THEO DÕI: B3; LỊCH SỬ: cột B,C,D,E,G,I,J; DANH MỤC: cột B-G). Macro không cần mật khẩu vì chỉ ghi vào ô đã mở. NHẬP không cho chọn ô khóa → Tab/Enter nhảy giữa các ô vàng.
+- Tự sao lưu vào `Sao_luu` (giữ 30 bản) trước khi lưu/xóa; lỗi ghi `log.txt`.
 
 ## Công cụ build (`_cong_cu/`)
-- `nhu_cau.bas` (nguồn VBA, chú thích không dấu) → `vba_convert.py` (đổi chữ có dấu thành ChrW, kiểm lỗi) → `make_vba_stub.py` (LibreOffice tạo vbaProject.bin) → `build_v11.py` (xlsxwriter) ; dữ liệu mặt hàng ở `data.py`.
-- Bài học: LibreOffice không chịu tên biến `base` (đã đổi `tenGoc`); xlsxwriter không lưu kết quả tính nên LibreOffice phải calculateAll khi test.
+- `nhu_cau.bas` (nguồn VBA, chú thích không dấu) → `vba_convert.py` (đổi chữ có dấu thành ChrW, kiểm lỗi) → `make_vba_stub.py` (LibreOffice tạo vbaProject.bin) → `build_v12.py` (xlsxwriter) ; dữ liệu mặt hàng ở `data.py`.
+- Bài học: MsgBox mất dấu Việt; LibreOffice IsDate trả sai cho ô công thức ngày; LibreOffice không chịu tên biến `base` (đã đổi `tenGoc`); xlsxwriter không lưu kết quả tính nên LibreOffice phải calculateAll khi test.
 
 ## Trạng thái kiểm tra
-- LibreOffice: công thức 0 lỗi; macro LuuPhieu/XoaLanLuuCuoi/LamMoi/điều hướng chạy đúng (thay MsgBox bằng bản giả để test). **CHƯA thử Excel thật**: rủi ro ~15-20% lỗi biên dịch/nút. Nhờ Thi: mở file → Alt+F11 → Debug → Compile VBAProject; bấm thử từng nút.
+- LibreOffice: công thức 0 lỗi; v1.2 test 20/20 kể cả khi 4 sheet đang khóa (thay hộp thoại bằng bản giả để test). **CHƯA thử Excel thật**: rủi ro ~15-20% lỗi biên dịch/nút. Nhờ Thi: mở file → Alt+F11 → Debug → Compile VBAProject; bấm thử từng nút.
 
 ## Chưa nhập – chờ Thi xác nhận
 - Màng co 60 (phiếu ghi 01/12/2026), Bút mỡ 24 (ghi 01/11/2026): nghi phiếu cũ. Mực ribbon 5, tem cân 15: "bỏ tháng này". Kim bấm 24/6, Ổ điện, Sổ caro: không có số lượng.
