@@ -1,0 +1,44 @@
+' ===== BAN TEST: thay hop thoai bang hang doi tra loi =====
+Private gQ As String
+Private gLog As String
+
+Public Sub TestDat(ByVal q As String)
+    gQ = q
+    gLog = ""
+End Sub
+
+Public Function TestLog() As String
+    TestLog = gLog
+End Function
+
+Private Function Pop() As String
+    Dim k As Long
+    k = InStr(1, gQ, "|")
+    If k = 0 Then
+        Pop = gQ: gQ = ""
+    Else
+        Pop = Left$(gQ, k - 1): gQ = Mid$(gQ, k + 1)
+    End If
+End Function
+
+Private Function Hoi(ByVal noiDung As String, ByVal tieuDe As String, ByVal kieu As Long) As Long
+    Dim a As String
+    gLog = gLog & "[HOI " & tieuDe & "] " & noiDung & Chr(10) & "~~" & Chr(10)
+    If (kieu And 7) = 0 Then
+        Hoi = 1
+    Else
+        a = Pop()
+        Hoi = CLng(a)
+    End If
+End Function
+
+Private Function Nhap(ByVal noiDung As String, ByVal tieuDe As String, ByVal macDinh As String) As String
+    Dim a As String
+    a = Pop()
+    gLog = gLog & "[NHAP " & tieuDe & "] " & noiDung & " => " & a & Chr(10) & "~~" & Chr(10)
+    If a = "~C" Then
+        Nhap = ChrW(1)
+    Else
+        Nhap = a
+    End If
+End Function
