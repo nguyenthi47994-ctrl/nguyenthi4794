@@ -6,14 +6,17 @@ Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr
 Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
 #End If
 
-' Theo doi nhu cau v1.2 - Sheet code names: Sheet1=NHAP, Sheet2=THEO DOI NAM, Sheet3=LICH SU, Sheet4=DANH MUC
-' NHAP: ngay C2, thang G2, nam H2; luoi dong 7-66; cot D = so luong, cot G = ghi chu, cot B = ten
+' Theo doi nhu cau v1.3 - Sheet code names: Sheet1=NHAP, Sheet2=NHAP VPP, Sheet3=THEO DOI NAM, Sheet4=THEO DOI VPP,
+'   Sheet5=LICH SU, Sheet6=DANH MUC
+' NHAP / NHAP VPP: ngay C2, thang G2, nam H2; luoi dong 7-66; cot D = so luong, cot G = ghi chu (chi NHAP), cot B = ten
 Private Const GRID_FIRST As Long = 7
 Private Const GRID_LAST As Long = 66
 Private Const LS_FIRST As Long = 5
 Private Const LS_LAST As Long = 2004
 Private Const COL_BATCH As Long = 10
 Private Const BACKUP_KEEP As Long = 30
+Private Const DM_FIRST As Long = 5
+Private Const DM_LAST As Long = 64
 
 Private Function Tt() As String
     Tt = "Theo dõi nhu cầu"
@@ -27,10 +30,10 @@ Private Function Hop(ByVal prompt As String, ByVal style As Long) As Long
 End Function
 
 ' Thanh thong bao tren trang NHAP: 0 xanh duong, 1 xanh la, 2 vang, 3 do
-Private Sub Bao(ByVal loai As Long, ByVal tx As String)
+Private Sub Bao(ByVal ws As Worksheet, ByVal loai As Long, ByVal tx As String)
     Dim c As Range
     On Error Resume Next
-    Set c = Sheet1.Range("A3").MergeArea
+    Set c = ws.Range("A3").MergeArea
     c.Cells(1, 1).Value = tx
     Select Case loai
         Case 1
@@ -104,7 +107,7 @@ End Function
 Private Function NextFreeRow(ByVal startRow As Long) As Long
     Dim r As Long
     For r = startRow To LS_LAST
-        If IsEmpty(Sheet3.Cells(r, 2).Value) And IsEmpty(Sheet3.Cells(r, 5).Value) Then
+        If IsEmpty(Sheet5.Cells(r, 2).Value) And IsEmpty(Sheet5.Cells(r, 5).Value) Then
             NextFreeRow = r
             Exit Function
         End If
@@ -120,7 +123,14 @@ Private Function SoNguyen(ByVal v As Variant) As Long
 End Function
 
 Public Sub LuuPhieu()
-    Dim wsN As Worksheet
+    DoLuu Sheet1, "T", True
+End Sub
+
+Public Sub LuuPhieuVPP()
+    DoLuu Sheet2, "V", False
+End Sub
+
+Private Sub DoLuu(ByVal wsN As Worksheet, ByVal pre As String, ByVal coGhiChu As Boolean)
     Dim wsL As Worksheet
     Dim v As Variant
     Dim dNgay As Date
@@ -140,8 +150,7 @@ Public Sub LuuPhieu()
     Dim nxt As Long
     Dim crit As String
     On Error GoTo Loi
-    Set wsN = Sheet1
-    Set wsL = Sheet3
+    Set wsL = Sheet5
 
     v = wsN.Range("C2").Value
     If Not IsError(v) Then
@@ -152,7 +161,7 @@ Public Sub LuuPhieu()
         End If
     End If
     If IsError(v) Or Not IsDate(v) Then
-        Bao 3, "Ngày gửi chưa đúng. Nhập dạng 02/12/2026."
+        Bao wsN, 3, "Ngày gửi chưa đúng. Nhập dạng 02/12/2026."
         Hop "Ngày gửi chưa đúng. Nhập dạng 02/12/2026.", vbExclamation
         wsN.Range("C2").Select
         Exit Sub
@@ -160,14 +169,14 @@ Public Sub LuuPhieu()
     dNgay = Int(CDate(v))
     m = SoNguyen(wsN.Range("G2").Value)
     If m < 1 Or m > 12 Then
-        Bao 3, "Tháng dùng phải từ 1 đến 12."
+        Bao wsN, 3, "Tháng dùng phải từ 1 đến 12."
         Hop "Tháng dùng phải từ 1 đến 12.", vbExclamation
         wsN.Range("G2").Select
         Exit Sub
     End If
     y = SoNguyen(wsN.Range("H2").Value)
     If y < 2020 Or y > 2100 Then
-        Bao 3, "Năm dùng chưa đúng (ví dụ 2027)."
+        Bao wsN, 3, "Năm dùng chưa đúng (ví dụ 2027)."
         Hop "Năm dùng chưa đúng (ví dụ 2027).", vbExclamation
         wsN.Range("H2").Select
         Exit Sub
@@ -176,26 +185,26 @@ Public Sub LuuPhieu()
     For r = GRID_FIRST To GRID_LAST
         v = wsN.Cells(r, 4).Value
         If IsError(v) Then
-            Bao 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng bị lỗi."
+            Bao wsN, 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng bị lỗi."
             Hop "Dòng " & (r - GRID_FIRST + 1) & ": số lượng bị lỗi.", vbExclamation
             wsN.Cells(r, 4).Select
             Exit Sub
         End If
         If Len(Trim(CStr(v))) > 0 Then
             If Len(CStr(wsN.Cells(r, 2).Value)) = 0 Then
-                Bao 3, "Dòng " & (r - GRID_FIRST + 1) & " chưa có tên mặt hàng (thêm ở trang DANH MỤC)."
+                Bao wsN, 3, "Dòng " & (r - GRID_FIRST + 1) & " chưa có tên mặt hàng (thêm ở trang DANH MỤC)."
                 Hop "Dòng " & (r - GRID_FIRST + 1) & " chưa có tên mặt hàng (thêm ở trang DANH MỤC).", vbExclamation
                 wsN.Cells(r, 4).Select
                 Exit Sub
             End If
             If Not IsNumeric(v) Then
-                Bao 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải là số."
+                Bao wsN, 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải là số."
                 Hop "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải là số.", vbExclamation
                 wsN.Cells(r, 4).Select
                 Exit Sub
             End If
             If CDbl(v) <= 0 Then
-                Bao 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải lớn hơn 0."
+                Bao wsN, 3, "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải lớn hơn 0."
                 Hop "Dòng " & (r - GRID_FIRST + 1) & ": số lượng phải lớn hơn 0.", vbExclamation
                 wsN.Cells(r, 4).Select
                 Exit Sub
@@ -203,11 +212,11 @@ Public Sub LuuPhieu()
             n = n + 1
             itm(n) = CStr(wsN.Cells(r, 2).Value)
             qty(n) = CDbl(v)
-            nt(n) = CStr(wsN.Cells(r, 7).Value)
+            If coGhiChu Then nt(n) = CStr(wsN.Cells(r, 7).Value)
         End If
     Next r
     If n = 0 Then
-        Bao 2, "Chưa điền số lượng nào ở cột SL GỬI LẦN NÀY (cột vàng)."
+        Bao wsN, 2, "Chưa điền số lượng nào ở cột SL GỬI LẦN NÀY (cột vàng)."
         Hop "Chưa điền số lượng nào ở cột SL GỬI LẦN NÀY (cột vàng).", vbInformation
         wsN.Range("D" & GRID_FIRST).Select
         Exit Sub
@@ -217,7 +226,7 @@ Public Sub LuuPhieu()
     For k = 1 To n
         nxt = NextFreeRow(nxt)
         If nxt = 0 Then
-            Bao 3, "Trang LỊCH SỬ đã đầy. Hãy báo Claude."
+            Bao wsN, 3, "Trang LỊCH SỬ đã đầy. Hãy báo Claude."
             Hop "Trang LỊCH SỬ đã đầy. Hãy báo Claude.", vbCritical
             Exit Sub
         End If
@@ -243,19 +252,19 @@ Public Sub LuuPhieu()
         msg = msg & vbCrLf & "Lưu thêm sẽ cộng dồn vào tháng đó."
     End If
     If Hop(msg, vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then
-        Bao 0, "Đã hủy, chưa lưu gì."
+        Bao wsN, 0, "Đã hủy, chưa lưu gì."
         Exit Sub
     End If
 
     If Not BackupNow() Then
         If Hop("Không sao lưu được. Vẫn lưu tiếp?", vbYesNo + vbExclamation + vbDefaultButton2) <> vbYes Then
-            Bao 0, "Đã hủy, chưa lưu gì."
+            Bao wsN, 0, "Đã hủy, chưa lưu gì."
             Exit Sub
         End If
     End If
 
     Application.ScreenUpdating = False
-    batch = Format(Now, "yyyymmddhhnnss")
+    batch = pre & Format(Now, "yyyymmddhhnnss")
     For k = 1 To n
         r = rowL(k)
         wsL.Cells(r, 2).Value = CDate(dNgay)
@@ -267,20 +276,28 @@ Public Sub LuuPhieu()
         wsL.Cells(r, COL_BATCH).Value = batch
     Next k
     wsN.Range("D" & GRID_FIRST & ":D" & GRID_LAST).ClearContents
-    wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST).ClearContents
+    If coGhiChu Then wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST).ClearContents
     Application.ScreenUpdating = True
     ThisWorkbook.Save
-    Bao 1, "ĐÃ LƯU " & n & " mặt hàng cho tháng " & m & "/" & y & " lúc " & Format(Now, "hh:nn") & ". Sai thì bấm XÓA LẦN LƯU CUỐI."
+    Bao wsN, 1, "ĐÃ LƯU " & n & " mặt hàng cho tháng " & m & "/" & y & " lúc " & Format(Now, "hh:nn") & ". Sai thì bấm XÓA LẦN LƯU CUỐI."
     wsN.Range("D" & GRID_FIRST).Select
     Exit Sub
 Loi:
     Application.ScreenUpdating = True
-    LogLoi "LuuPhieu", Err.Number, Err.Description
-    Bao 3, "Có lỗi khi lưu. Đã ghi vào log.txt, gửi file này cho Claude."
+    LogLoi "LuuPhieu " & pre, Err.Number, Err.Description
+    Bao wsN, 3, "Có lỗi khi lưu. Đã ghi vào log.txt, gửi file này cho Claude."
     Hop "Có lỗi khi lưu: " & Err.Description & vbCrLf & "Đã ghi vào log.txt. Gửi file này cho Claude.", vbCritical
 End Sub
 
 Public Sub XoaLanLuuCuoi()
+    DoXoaCuoi Sheet1, "T"
+End Sub
+
+Public Sub XoaLanLuuCuoiVPP()
+    DoXoaCuoi Sheet2, "V"
+End Sub
+
+Private Sub DoXoaCuoi(ByVal wsN As Worksheet, ByVal pre As String)
     Dim wsL As Worksheet
     Dim r As Long
     Dim s As String
@@ -290,15 +307,17 @@ Public Sub XoaLanLuuCuoi()
     Dim y As Long
     Dim d As Variant
     On Error GoTo Loi
-    Set wsL = Sheet3
+    Set wsL = Sheet5
     For r = LS_FIRST To LS_LAST
         s = CStr(wsL.Cells(r, COL_BATCH).Value)
         If Len(s) > 0 Then
-            If s > last Then last = s
+            If Left(s, 1) = pre Then
+                If s > last Then last = s
+            End If
         End If
     Next r
     If Len(last) = 0 Then
-        Bao 2, "Chưa có lần lưu nào để xóa."
+        Bao wsN, 2, "Chưa có lần lưu nào để xóa."
         Hop "Chưa có lần lưu nào để xóa.", vbInformation
         Exit Sub
     End If
@@ -314,12 +333,12 @@ Public Sub XoaLanLuuCuoi()
     Next r
     If Hop("Xóa lần lưu cuối?" & vbCrLf & cnt & " mặt hàng, ngày gửi " & Format(d, "dd/mm/yyyy") & ", tháng " & m & "/" & y & _
         vbCrLf & vbCrLf & "Có bản sao lưu trước khi xóa.", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then
-        Bao 0, "Đã hủy, chưa xóa gì."
+        Bao wsN, 0, "Đã hủy, chưa xóa gì."
         Exit Sub
     End If
     If Not BackupNow() Then
         If Hop("Không sao lưu được. Vẫn xóa?", vbYesNo + vbExclamation + vbDefaultButton2) <> vbYes Then
-            Bao 0, "Đã hủy, chưa xóa gì."
+            Bao wsN, 0, "Đã hủy, chưa xóa gì."
             Exit Sub
         End If
     End If
@@ -337,31 +356,40 @@ Public Sub XoaLanLuuCuoi()
     Next r
     Application.ScreenUpdating = True
     ThisWorkbook.Save
-    Bao 1, "ĐÃ XÓA " & cnt & " dòng của lần lưu cuối (tháng " & m & "/" & y & ")."
+    Bao wsN, 1, "ĐÃ XÓA " & cnt & " dòng của lần lưu cuối (tháng " & m & "/" & y & ")."
     Exit Sub
 Loi:
     Application.ScreenUpdating = True
-    LogLoi "XoaLanLuuCuoi", Err.Number, Err.Description
-    Bao 3, "Có lỗi khi xóa. Đã ghi vào log.txt, gửi file này cho Claude."
+    LogLoi "XoaLanLuuCuoi " & pre, Err.Number, Err.Description
+    Bao wsN, 3, "Có lỗi khi xóa. Đã ghi vào log.txt, gửi file này cho Claude."
     Hop "Có lỗi khi xóa: " & Err.Description & vbCrLf & "Đã ghi vào log.txt. Gửi file này cho Claude.", vbCritical
 End Sub
 
 Public Sub LamMoi()
-    Dim wsN As Worksheet
+    DoLamMoi Sheet1, True
+End Sub
+
+Public Sub LamMoiVPP()
+    DoLamMoi Sheet2, False
+End Sub
+
+Private Sub DoLamMoi(ByVal wsN As Worksheet, ByVal coGhiChu As Boolean)
+    Dim dem As Long
     On Error GoTo Loi
-    Set wsN = Sheet1
-    If Application.WorksheetFunction.CountA(wsN.Range("D" & GRID_FIRST & ":D" & GRID_LAST)) + Application.WorksheetFunction.CountA(wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST)) > 0 Then
+    dem = Application.WorksheetFunction.CountA(wsN.Range("D" & GRID_FIRST & ":D" & GRID_LAST))
+    If coGhiChu Then dem = dem + Application.WorksheetFunction.CountA(wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST))
+    If dem > 0 Then
         If Hop("Xóa hết số đã điền trên form (chưa lưu)?", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then
-            Bao 0, "Đã hủy."
+            Bao wsN, 0, "Đã hủy."
             Exit Sub
         End If
     End If
     wsN.Range("D" & GRID_FIRST & ":D" & GRID_LAST).ClearContents
-    wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST).ClearContents
+    If coGhiChu Then wsN.Range("G" & GRID_FIRST & ":G" & GRID_LAST).ClearContents
     wsN.Range("C2").Formula = "=TODAY()"
     wsN.Range("G2").Formula = "=MONTH(EDATE(C2,1))"
     wsN.Range("H2").Formula = "=YEAR(EDATE(C2,1))"
-    Bao 0, "Sẵn sàng. Điền số vào cột vàng, rồi bấm LƯU PHIẾU."
+    Bao wsN, 0, "Sẵn sàng. Điền số vào cột vàng, rồi bấm LƯU PHIẾU."
     wsN.Range("D" & GRID_FIRST).Select
     Exit Sub
 Loi:
@@ -370,11 +398,110 @@ Loi:
 End Sub
 
 Public Sub DiTheoDoi()
-    Sheet2.Activate
-    Sheet2.Range("B3").Select
+    Sheet3.Activate
+    Sheet3.Range("B3").Select
+End Sub
+
+Public Sub DiTheoDoiVPP()
+    Sheet4.Activate
+    Sheet4.Range("B3").Select
 End Sub
 
 Public Sub DiNhap()
     Sheet1.Activate
     Sheet1.Range("D" & GRID_FIRST).Select
+End Sub
+
+Public Sub DiNhapVPP()
+    Sheet2.Activate
+    Sheet2.Range("D" & GRID_FIRST).Select
+End Sub
+
+Public Sub ThemVatPham()
+    Dim ws As Worksheet
+    Dim r As Long
+    On Error GoTo Loi
+    Set ws = Sheet6
+    For r = DM_FIRST To DM_LAST
+        If Len(CStr(ws.Cells(r, 2).Value)) = 0 Then Exit For
+    Next r
+    If r > DM_LAST Then
+        Hop "Danh mục đã đầy (60 mặt hàng).", vbExclamation
+        Exit Sub
+    End If
+    ws.Activate
+    If Len(CStr(ws.Cells(r, 9).Value)) = 0 Then ws.Cells(r, 9).Value = "Dùng"
+    ws.Cells(r, 2).Select
+    Hop "Gõ tên vật phẩm mới vào ô đang chọn (cột TÊN MẶT HÀNG, dòng " & r & ")." & vbCrLf & "Rồi điền ĐVT và chọn LOẠI (Hàng thường hoặc VPP)." & vbCrLf & "Chọn đủ LOẠI thì vật phẩm mới hiện ở trang nhập.", vbInformation
+    Exit Sub
+Loi:
+    LogLoi "ThemVatPham", Err.Number, Err.Description
+    Hop "Có lỗi: " & Err.Description, vbCritical
+End Sub
+
+Public Sub XoaVatPham()
+    Dim ws As Worksheet
+    Dim r As Long
+    Dim i As Long
+    Dim c As Long
+    Dim ten As String
+    Dim crit As String
+    Dim cnt As Long
+    On Error GoTo Loi
+    Set ws = Sheet6
+    If ActiveSheet.Name <> ws.Name Then
+        Hop "Hãy vào trang DANH MỤC, bấm chọn 1 ô trên dòng vật phẩm cần xóa, rồi bấm lại nút này.", vbInformation
+        Exit Sub
+    End If
+    r = ActiveCell.Row
+    If r < DM_FIRST Or r > DM_LAST Then
+        Hop "Hãy bấm chọn 1 ô trên dòng vật phẩm cần xóa (từ dòng 5 đến dòng 64).", vbInformation
+        Exit Sub
+    End If
+    ten = CStr(ws.Cells(r, 2).Value)
+    If Len(ten) = 0 Then
+        Hop "Dòng này chưa có vật phẩm. Hãy chọn dòng có tên.", vbInformation
+        Exit Sub
+    End If
+    crit = Replace(Replace(ten, "~", "~~"), "*", "~*")
+    cnt = Application.WorksheetFunction.CountIf(Sheet5.Range("E" & LS_FIRST & ":E" & LS_LAST), crit)
+    If cnt = 0 Then
+        If Hop("Xóa hẳn vật phẩm này khỏi danh mục?" & vbCrLf & ten & vbCrLf & "(Chưa có số liệu nào.)", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then Exit Sub
+        If Not BackupNow() Then
+            If Hop("Không sao lưu được. Vẫn xóa?", vbYesNo + vbExclamation + vbDefaultButton2) <> vbYes Then Exit Sub
+        End If
+        Application.ScreenUpdating = False
+        For i = r To DM_LAST - 1
+            For c = 2 To 9
+                If IsEmpty(ws.Cells(i + 1, c).Value) Then
+                    ws.Cells(i, c).ClearContents
+                Else
+                    ws.Cells(i, c).Value = ws.Cells(i + 1, c).Value
+                End If
+            Next c
+        Next i
+        For c = 2 To 9
+            ws.Cells(DM_LAST, c).ClearContents
+        Next c
+        Application.ScreenUpdating = True
+        ThisWorkbook.Save
+        Hop "Đã xóa: " & ten, vbInformation
+    Else
+        If CStr(ws.Cells(r, 9).Value) = "Ngưng" Then
+            Hop "Vật phẩm này đã ngưng dùng rồi." & vbCrLf & "Muốn dùng lại: đổi cột TRẠNG THÁI thành Dùng.", vbInformation
+            Exit Sub
+        End If
+        If Hop("Vật phẩm này đã có " & cnt & " dòng số liệu nên KHÔNG xóa hẳn." & vbCrLf & ten & vbCrLf & vbCrLf & "Chuyển sang NGƯNG DÙNG? (ẩn khỏi trang nhập, giữ số liệu cũ)", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then Exit Sub
+        If Not BackupNow() Then
+            If Hop("Không sao lưu được. Vẫn tiếp tục?", vbYesNo + vbExclamation + vbDefaultButton2) <> vbYes Then Exit Sub
+        End If
+        ws.Cells(r, 9).Value = "Ngưng"
+        ThisWorkbook.Save
+        Hop "Đã chuyển sang NGƯNG DÙNG: " & ten & vbCrLf & "Muốn dùng lại: đổi cột TRẠNG THÁI thành Dùng.", vbInformation
+    End If
+    Exit Sub
+Loi:
+    Application.ScreenUpdating = True
+    LogLoi "XoaVatPham", Err.Number, Err.Description
+    Hop "Có lỗi: " & Err.Description & vbCrLf & "Đã ghi vào log.txt. Gửi file này cho Claude.", vbCritical
 End Sub

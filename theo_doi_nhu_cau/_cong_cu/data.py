@@ -42,3 +42,24 @@ first = {
  "Bao đục 52 lỗ màu trắng (60x100cm)":800,"Bao đục 52 lỗ màu đỏ (60x100cm)":800,
  "Tấm PE 50x70 cấp đông":50,"Túi PE 6x10":5,
 }
+
+VPP_PHIEU = "4-Văn phòng phẩm"
+def loai(item):  # item = bộ 5 phần tử
+    return "VPP" if item[3]==VPP_PHIEU else "Hàng thường"
+cong_dung = {
+ "Bình nước uống 19 lít":"Nước uống cho nhân viên Tổ Tươi Sống",
+ "Giấy A4":"Sử dụng cho phiếu Nhập Xuất hàng","Thun lớn":"Cột chứng từ","Thun nhỏ":"Cột chứng từ, vòng vận chuyển",
+ "Bút lông kim đỏ":"Ghi vòng vận chuyển, ghi giấy etiquet","Viết bi Thiên Long (xanh)":"Giao hàng, ghi số lượng hàng hóa",
+ "Bao tay cao su":"Chia lòng, bốc hàng ST","Mực đóng mộc xanh":"Mực đóng mộc",
+ "Sáp đếm tiền":"Phân liên xuất kho và bấm phiếu xuất kho giao hàng","Kim bấm số 10 (hộp lớn)":"Bấm phiếu xuất kho",
+ "Đồ gỡ kim":"Gỡ kim","Bút lông dầu mực đỏ":"Ghi hàng nhập lòng từ các đại lý nhập hàng",
+ "Etiquet":"Dùng lót tem dán cho heo khúc nóng","Nước rửa tay 180g":"Vệ sinh tay khi soạn hàng, bắn hàng",
+ "Bút lông bảng (xanh)":"Ghi bảng","Ghim kẹp giấy":"Ghim chứng từ","Kim bấm 24/6 (hộp nhỏ)":"Bấm phiếu xuất kho",
+ "Ổ điện":"Sử dụng cho cân Cas đóng heo khúc","Sổ caro 25*35 dày":"Ghi thông tin",
+ "Tem dán Te-food":"Thực hiện việc truy xuất nguồn gốc","Vòng vận chuyển":"Thực hiện việc truy xuất nguồn gốc",
+ "Giấy decal nhiệt 58x40":"Sử dụng trong máy in cân Cas để đóng heo khúc","Màng co quấn pallet":"Dùng cho đóng heo bên và hàng lẻ ST",
+ "Bao đục 52 lỗ màu trắng (60x100cm)":"Dùng trong đóng heo khúc đùi","Bao đục 52 lỗ màu đỏ (60x100cm)":"Dùng trong đóng heo khúc rọi",
+ "Tấm PE 50x70 cấp đông":"Lót heo bên và lòng heo","Túi PE 6x10":"Bao giấy Etiquet, tránh tiếp xúc trực tiếp với sản phẩm",
+ "Mực in Ribbon 80mm x 300m":"Sử dụng trong máy in đóng heo khúc","Tem cân điện tử (2000 cái/cuộn)":"Sử dụng trong máy in đóng heo khúc",
+ "Bút mỡ":"Dùng để ghi trên heo bên",
+}

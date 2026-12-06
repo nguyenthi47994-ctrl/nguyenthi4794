@@ -19,7 +19,7 @@ def pv(n,v):
     x=PropertyValue(); x.Name=n; x.Value=v; return x
 doc = desktop.loadComponentFromURL("private:factory/scalc","_blank",0,(pv("Hidden",True),))
 sheets = doc.Sheets
-names=["Sheet1","Sheet2","Sheet3","Sheet4"]
+names=["Sheet1","Sheet2","Sheet3","Sheet4","Sheet5","Sheet6"]
 sheets.getByIndex(0).Name="Sheet1"
 for i,n in enumerate(names[1:],1): sheets.insertNewByName(n,i)
 bl = doc.BasicLibraries
