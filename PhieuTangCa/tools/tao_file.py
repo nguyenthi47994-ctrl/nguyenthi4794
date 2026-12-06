@@ -419,7 +419,7 @@ def sheet_phieu(wb, ngay, mau):
     # --- chu ky ---
     kr = gr + 4
     ws.row_dimensions[kr - 1].height = 10
-    for rng, t in (("B{0}:C{0}", "BAN QUẢN ĐỐC"), ("D{0}:F{0}", "TỔ TRƯỞNG"), ("G{0}:H{0}", "NGƯỜI LẬP PHIẾU")):
+    for rng, t in (("B{0}:D{0}", "BAN QUẢN ĐỐC"), ("F{0}:H{0}", "TỔ TRƯỞNG")):
         a1 = rng.format(kr).split(":")[0]
         put(a1, t, f(12, True), merge=rng.format(kr))
         a2 = rng.format(kr + 1).split(":")[0]
@@ -712,7 +712,7 @@ def sheet_tong_hop(wb):
 
     # chu ky
     kr = tr + 2
-    for rng, t in (("B{0}:C{0}", "BAN QUẢN ĐỐC"), ("D{0}:E{0}", "TỔ TRƯỞNG"), ("F{0}:F{0}", "NGƯỜI LẬP")):
+    for rng, t in (("B{0}:C{0}", "BAN QUẢN ĐỐC"), ("E{0}:F{0}", "TỔ TRƯỞNG")):
         a = rng.format(kr).split(":")[0]
         put(a, t, f(12, True), merge=rng.format(kr) if rng[0] != "F" else None)
         a = rng.format(kr + 1).split(":")[0]

@@ -1,7 +1,7 @@
 # NOTE – App "Phiếu Tăng Ca – Tổ Tươi Sống" (Excel .xlsm)
 
-## Phiên bản hiện tại: v2.2 CHÍNH THỨC (07/12/2026)
-- File giao cho Thi: `Phieu_Tang_Ca_v2.2_CHINH_THUC.xlsm` (không đưa lên GitHub vì có họ tên nhân viên).
+## Phiên bản hiện tại: v2.3 CHÍNH THỨC (07/12/2026)
+- File giao cho Thi: `Phieu_Tang_Ca_v2.3_CHINH_THUC.xlsm` (không đưa lên GitHub vì có họ tên nhân viên).
 - Tạo lại file: `PTC_MK=<mật khẩu> python3 tools/tao_file.py <file gốc.xlsx> <file ra.xlsm> [--trong] [--test]`
   - `--trong`: phiếu trống, ngày hôm nay (bản chính thức). `--test`: thay hộp thoại/in bằng bản giả để chạy thử bằng LibreOffice.
   - Mật khẩu KHÔNG ghi trong mã nguồn (Thi biết). File gốc để trong `SaoLuu/` (không commit).
@@ -9,7 +9,7 @@
 ## Lựa chọn đã chốt
 - 1a file có nút (.xlsm) · 2a 1 phiếu + SỔ TĂNG CA · 3a giờ ra tự = giờ vào + 9 tiếng (gõ đè được) · 4a lý do chọn sẵn, dòng dưới để trống = gộp
 - 5a Trạng thái Đang làm / Nghỉ việc (nghỉ việc không hiện khi chọn tên)
-- 6a 15 dòng/phiếu · 7a 3 ô ký, v2.2 thứ tự trái→phải: Ban Quản đốc – Tổ trưởng – Người lập (cả phiếu và tổng hợp) · 8b phiếu KHÔNG có cột số giờ (sổ + tổng hợp thì có) · 9a chọn tên từ danh sách
+- 6a 15 dòng/phiếu · v2.3 chỉ 2 ô ký: Ban Quản đốc (trái) – Tổ trưởng (phải), cả phiếu và tổng hợp (bỏ Người lập) · 8b phiếu KHÔNG có cột số giờ (sổ + tổng hợp thì có) · 9a chọn tên từ danh sách
 - v2.0: gõ giờ kiểu GIỜ.PHÚT (19.30), hiện "19.30"; khóa mật khẩu tất cả sheet + cấu trúc file, nút dùng mật khẩu; hộp hỏi kiểu mới (TaskDialog, nút ghi rõ việc) – lỗi thì tự về hộp cũ, hoặc chọn "Cũ" ở LY DO!E4; lý do dài tự xuống dòng, khi IN dòng tự cao lên.
 
 ## Cấu trúc
