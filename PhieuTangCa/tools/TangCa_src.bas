@@ -1,5 +1,5 @@
 Option Explicit
-' ===== PHIEU TANG CA - TO TUOI SONG - macro v2.0 =====
+' ===== PHIEU TANG CA - TO TUOI SONG - macro v2.1 =====
 ' File nguon UTF-8. Chu co dau chi viet trong "..." va boc bang V("...") -> luc tao file doi sang \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau). Nhap dung Application.InputBox.
 
@@ -358,7 +358,7 @@ Private Function TimHoTen(ByVal ws As Worksheet, ByVal ht As String) As Long
 End Function
 
 ' ---------- THEM NHAN SU ----------
-Public Sub ThemNhanSu()
+Private Sub ThemNhanSu_()
     Dim ws As Worksheet, r As Long, ten As String, ht As String, gc As String, k As Long, tieuDe As String
     Set ws = ThisWorkbook.Worksheets(SH_DS)
     tieuDe = V("THÊM NHÂN SỰ")
@@ -424,7 +424,7 @@ Public Sub ThemNhanSu()
 End Sub
 
 ' ---------- XOA NHAN SU ----------
-Public Sub XoaNhanSu()
+Private Sub XoaNhanSu_()
     Dim ws As Worksheet, r As Long
     Set ws = ThisWorkbook.Worksheets(SH_DS)
     If ActiveSheet.Name <> ws.Name Then
@@ -616,6 +616,9 @@ Private Sub GopLyDo(ByRef luu As Variant)
         gCao(r - P0) = ws.Rows(r).RowHeight
     Next r
     Application.DisplayAlerts = False
+    ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8)).UnMerge   ' phong khi lan in truoc bi ngat giua chung
+    Application.DisplayAlerts = True
+    Application.DisplayAlerts = False
     r = P0
     Do While r <= P1
         s = r
@@ -665,7 +668,7 @@ End Sub
 '@@PRINT_END
 
 ' ---------- NUT: IN PHIEU ----------
-Public Sub InPhieu()
+Private Sub InPhieu_()
     Dim ws As Worksheet, tl As Long, luu As Variant, tieuDe As String
     Set ws = Ph
     tieuDe = V("IN PHIẾU")
@@ -806,13 +809,13 @@ Private Function GhiSo(ByVal hoiTruoc As Boolean) As Boolean
 End Function
 
 ' ---------- NUT: LUU PHIEU ----------
-Public Sub LuuPhieu()
+Private Sub LuuPhieu_()
     If Not QuaKiemTra(V("LƯU PHIẾU"), V("LƯU")) Then Exit Sub
     GhiSo True
 End Sub
 
 ' ---------- NUT: PHIEU MOI ----------
-Public Sub PhieuMoi()
+Private Sub PhieuMoi_()
     Dim ws As Worksheet, tieuDe As String
     Set ws = Ph
     tieuDe = V("PHIẾU MỚI")
@@ -852,15 +855,19 @@ End Function
 
 Private Sub XoaNhap(ByVal ws As Worksheet)
     Dim r As Long
+    Application.DisplayAlerts = False
+    ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8)).UnMerge
+    Application.DisplayAlerts = True
     For r = P0 To P1
         ws.Cells(r, 1).ClearContents
         ws.Cells(r, 4).ClearContents
         ws.Cells(r, 5).Formula = CongThucRa(r)
         ws.Range(ws.Cells(r, 6), ws.Cells(r, 8)).ClearContents
     Next r
-    ws.Cells(GC0, 4).ClearContents
-    ws.Cells(GC0 + 1, 2).ClearContents
-    ws.Cells(GC0 + 2, 2).ClearContents
+    ' o ghi chu la o gop: phai xoa ca vung gop (Excel khong cho xoa le)
+    ws.Cells(GC0, 4).MergeArea.ClearContents
+    ws.Cells(GC0 + 1, 2).MergeArea.ClearContents
+    ws.Cells(GC0 + 2, 2).MergeArea.ClearContents
 End Sub
 
 ' Doc ngay kieu ngay/thang/nam (khong phu thuoc cai dat may). Sai -> Empty
@@ -911,7 +918,7 @@ Private Function NgayDaLuu(ByVal n As Long) As String
 End Function
 
 ' ---------- NUT: MO LAI PHIEU CU ----------
-Public Sub MoPhieuCu()
+Private Sub MoPhieuCu_()
     Dim ws As Worksheet, so_ As Worksheet, s As String, d As Variant, tieuDe As String
     Dim r As Long, w As Long, n As Long, ld As String, ldTruoc As String, vao As Variant, ra As Variant, gc As String, v_ As Variant
     Set ws = Ph: Set so_ = So
@@ -976,7 +983,7 @@ TIEP:
 End Sub
 
 ' ---------- NUT: IN TONG HOP THANG ----------
-Public Sub InTongHop()
+Private Sub InTongHop_()
     Dim ws As Worksheet, tl As Long, tieuDe As String, n As Long
     Set ws = ThisWorkbook.Worksheets(SH_TH)
     tieuDe = V("IN TỔNG HỢP")
@@ -997,4 +1004,73 @@ Public Sub InTongHop()
     InThat ws, (tl = IDNO)
     If Err.Number <> 0 Then Hoi V("Lỗi khi in: ") & Err.Description, tieuDe, MB_OK Or MB_ICONERROR
     On Error GoTo 0
+End Sub
+
+Public Sub ThemNhanSu()
+    On Error GoTo LOI
+    ThemNhanSu_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub XoaNhanSu()
+    On Error GoTo LOI
+    XoaNhanSu_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub InPhieu()
+    On Error GoTo LOI
+    InPhieu_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub LuuPhieu()
+    On Error GoTo LOI
+    LuuPhieu_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub PhieuMoi()
+    On Error GoTo LOI
+    PhieuMoi_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub MoPhieuCu()
+    On Error GoTo LOI
+    MoPhieuCu_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+Public Sub InTongHop()
+    On Error GoTo LOI
+    InTongHop_
+    Exit Sub
+LOI:
+    BaoLoi Err.Number, Err.Description
+End Sub
+
+' Loi bat ngo: bao tieng Viet, tra lai trang thai an toan (khoa sheet, bat lai canh bao)
+Private Sub BaoLoi(ByVal so_loi As Long, ByVal mo_ta As String)
+    Dim nm As Variant
+    On Error Resume Next
+    Application.DisplayAlerts = True
+    Application.ScreenUpdating = True
+    For Each nm In Array(SH_DS, SH_PH, SH_SO, SH_TH)
+        If Not ThisWorkbook.Worksheets(nm).ProtectContents Then Khoa ThisWorkbook.Worksheets(nm)
+    Next nm
+    Hoi V("Có lỗi, việc vừa rồi chưa làm xong.\n\nMã lỗi: ") & so_loi & vbCrLf & mo_ta & _
+        V("\n\nCác sheet đã được khóa lại an toàn.\nHãy chụp màn hình này gửi Claude để sửa."), V("CÓ LỖI"), MB_OK Or MB_ICONERROR
 End Sub

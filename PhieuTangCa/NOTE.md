@@ -1,7 +1,7 @@
 # NOTE – App "Phiếu Tăng Ca – Tổ Tươi Sống" (Excel .xlsm)
 
-## Phiên bản hiện tại: v2.0 CHÍNH THỨC (06/12/2026)
-- File giao cho Thi: `Phieu_Tang_Ca_v2.0_CHINH_THUC.xlsm` (không đưa lên GitHub vì có họ tên nhân viên).
+## Phiên bản hiện tại: v2.1 CHÍNH THỨC (07/12/2026)
+- File giao cho Thi: `Phieu_Tang_Ca_v2.1_CHINH_THUC.xlsm` (không đưa lên GitHub vì có họ tên nhân viên).
 - Tạo lại file: `PTC_MK=<mật khẩu> python3 tools/tao_file.py <file gốc.xlsx> <file ra.xlsm> [--trong] [--test]`
   - `--trong`: phiếu trống, ngày hôm nay (bản chính thức). `--test`: thay hộp thoại/in bằng bản giả để chạy thử bằng LibreOffice.
   - Mật khẩu KHÔNG ghi trong mã nguồn (Thi biết). File gốc để trong `SaoLuu/` (không commit).
@@ -22,3 +22,6 @@
 
 ## Việc đang chờ
 - Thi dùng thử v2.0 trong Excel thật, báo lỗi (nhất là hộp hỏi kiểu mới và nút IN).
+
+## Lịch sử lỗi Excel thật
+- v2.0: nút PHIẾU MỚI / MỞ LẠI PHIẾU CŨ báo "Run-time error 1004: We can't do that to a merged cell" – ClearContents 1 ô trong ô gộp Ghi chú (LibreOffice cho phép nên test không bắt). v2.1: xóa bằng MergeArea; gỡ gộp cột lý do trước khi xóa/gộp; mọi nút bọc lớp bắt lỗi (báo tiếng Việt + tự khóa lại sheet).
