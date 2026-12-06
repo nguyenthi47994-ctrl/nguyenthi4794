@@ -6,7 +6,7 @@ Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr
 Private Declare Function MessageBoxW Lib "user32" (ByVal hWnd As Long, ByVal lpText As Long, ByVal lpCaption As Long, ByVal uType As Long) As Long
 #End If
 
-' Theo doi nhu cau v1.3 - Sheet code names: Sheet1=NHAP, Sheet2=NHAP VPP, Sheet3=THEO DOI NAM, Sheet4=THEO DOI VPP,
+' Theo doi nhu cau v1.4 - Sheet code names: Sheet1=NHAP, Sheet2=NHAP VPP, Sheet3=THEO DOI NAM, Sheet4=THEO DOI VPP,
 '   Sheet5=LICH SU, Sheet6=DANH MUC
 ' NHAP / NHAP VPP: ngay C2, thang G2, nam H2; luoi dong 7-66; cot D = so luong, cot G = ghi chu (chi NHAP), cot B = ten
 Private Const GRID_FIRST As Long = 7
@@ -503,5 +503,83 @@ Public Sub XoaVatPham()
 Loi:
     Application.ScreenUpdating = True
     LogLoi "XoaVatPham", Err.Number, Err.Description
+    Hop "Có lỗi: " & Err.Description & vbCrLf & "Đã ghi vào log.txt. Gửi file này cho Claude.", vbCritical
+End Sub
+
+Public Sub DienGoiY()
+    DoGoiY Sheet1
+End Sub
+
+Public Sub DienGoiYVPP()
+    DoGoiY Sheet2
+End Sub
+
+Private Sub DoGoiY(ByVal wsN As Worksheet)
+    Dim r As Long
+    Dim n As Long
+    Dim v As Variant
+    On Error GoTo Loi
+    For r = GRID_FIRST To GRID_LAST
+        If Len(CStr(wsN.Cells(r, 2).Value)) > 0 Then
+            If Len(Trim(CStr(wsN.Cells(r, 4).Value))) = 0 Then
+                v = wsN.Cells(r, 6).Value
+                If Not IsError(v) Then
+                    If IsNumeric(v) And Not IsEmpty(v) Then
+                        If CDbl(v) > 0 Then
+                            wsN.Cells(r, 4).Value = CDbl(v)
+                            n = n + 1
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    Next r
+    If n = 0 Then
+        Bao wsN, 2, "Không có số gợi ý nào để điền (chưa có số liệu cũ, hoặc các ô vàng đã có số)."
+    Else
+        Bao wsN, 1, "Đã điền gợi ý cho " & n & " mặt hàng (theo trung bình). Kiểm lại từng số, sửa nếu cần, rồi bấm LƯU PHIẾU."
+    End If
+    wsN.Range("D" & GRID_FIRST).Select
+    Exit Sub
+Loi:
+    LogLoi "DoGoiY", Err.Number, Err.Description
+    Hop "Có lỗi: " & Err.Description, vbCritical
+End Sub
+
+Private Function SaoLuuNam(ByVal y As Long) As Boolean
+    Dim fldr As String
+    Dim tenGoc As String
+    On Error GoTo Fail
+    If Len(ThisWorkbook.Path) = 0 Then GoTo Fail
+    fldr = ThisWorkbook.Path & Application.PathSeparator & "Sao_luu"
+    If Dir(fldr, vbDirectory) = "" Then MkDir fldr
+    tenGoc = ThisWorkbook.Name
+    tenGoc = Left(tenGoc, InStrRev(tenGoc, ".") - 1)
+    ThisWorkbook.SaveCopyAs fldr & Application.PathSeparator & "NAM_" & y & "_" & tenGoc & ".xlsm"
+    SaoLuuNam = True
+    Exit Function
+Fail:
+    SaoLuuNam = False
+End Function
+
+Public Sub SangNamMoi()
+    Dim y As Long
+    On Error GoTo Loi
+    y = SoNguyen(Sheet3.Range("B3").Value)
+    If y < 2020 Or y > 2099 Then
+        Hop "Ô NĂM ở trang THEO DÕI chưa đúng (ví dụ 2027).", vbExclamation
+        Exit Sub
+    End If
+    If Hop("Sang năm " & (y + 1) & "?" & vbCrLf & vbCrLf & "- Lưu 1 bản sao toàn bộ số liệu năm " & y & " vào thư mục Sao_luu." & vbCrLf & "- 2 bảng theo dõi chuyển sang năm " & (y + 1) & " (bắt đầu lại từ T1)." & vbCrLf & "- Lịch sử cũ vẫn giữ để tính trung bình năm trước.", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then Exit Sub
+    If Not SaoLuuNam(y) Then
+        If Hop("Không lưu được bản sao năm " & y & ". Vẫn sang năm mới?", vbYesNo + vbExclamation + vbDefaultButton2) <> vbYes Then Exit Sub
+    End If
+    Sheet3.Range("B3").Value = y + 1
+    Sheet4.Range("B3").Value = y + 1
+    ThisWorkbook.Save
+    Hop "Đã sang năm " & (y + 1) & ". Bảng theo dõi bắt đầu lại từ T1." & vbCrLf & "Bản sao năm " & y & " nằm trong thư mục Sao_luu.", vbInformation
+    Exit Sub
+Loi:
+    LogLoi "SangNamMoi", Err.Number, Err.Description
     Hop "Có lỗi: " & Err.Description & vbCrLf & "Đã ghi vào log.txt. Gửi file này cho Claude.", vbCritical
 End Sub
