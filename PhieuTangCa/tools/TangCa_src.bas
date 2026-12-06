@@ -1,5 +1,5 @@
 Option Explicit
-' ===== PHIEU TANG CA - TO TUOI SONG - macro v1.0 =====
+' ===== PHIEU TANG CA - TO TUOI SONG - macro v1.1 =====
 ' File nguon UTF-8. Chu co dau chi viet trong "..." va boc bang V("...") -> luc tao file doi sang \uXXXX.
 ' Thong bao dung MessageBoxW (hien du chu tieng Viet co dau). Nhap dung Application.InputBox.
 
@@ -16,6 +16,14 @@ Private Const C_TEN As Long = 2      ' B: Ten goi
 Private Const C_HT As Long = 3       ' C: Ho va ten
 Private Const C_TT As Long = 4       ' D: Trang thai
 Private Const C_GC As Long = 5       ' E: Ghi chu
+
+Private Const SH_PH As String = "PHIEU TANG CA"
+Private Const SH_SO As String = "SO TANG CA"
+Private Const P0 As Long = 11        ' dong dau phieu
+Private Const P1 As Long = 25        ' dong cuoi phieu (15 dong)
+Private Const O_NGAY As String = "A5"
+Private Const GC0 As Long = 27       ' 3 dong ghi chu: D27, B28, B29
+Private Const SO0 As Long = 5        ' dong dau so tang ca
 
 Private Const MB_OK As Long = 0
 Private Const MB_YESNOCANCEL As Long = 3
@@ -266,4 +274,331 @@ Public Sub XoaDong(ByVal r As Long)
     ws.Range(ws.Cells(cuoi, C_TEN), ws.Cells(cuoi, C_GC)).ClearContents
     Khoa ws
     Hoi V("Đã xóa """) & ten & " - " & ht & V(""".\nCác dòng bên dưới đã dồn lên."), tieuDe, MB_OK Or MB_ICONINFO
+End Sub
+
+' ======================================================================
+' ---------- PHIEU TANG CA ----------
+' ======================================================================
+Private Function Ph() As Worksheet
+    Set Ph = ThisWorkbook.Worksheets(SH_PH)
+End Function
+
+Private Function So() As Worksheet
+    Set So = ThisWorkbook.Worksheets(SH_SO)
+End Function
+
+Private Function NgayPhieu() As Variant
+    Dim v As Variant
+    v = Ph.Range(O_NGAY).Value
+    If IsDate(v) And Not IsEmpty(v) Then
+        NgayPhieu = CDate(v)
+    Else
+        NgayPhieu = Empty
+    End If
+End Function
+
+Private Function NgayChu(ByVal d As Date) As String
+    NgayChu = Format$(Day(d), "00") & "/" & Format$(Month(d), "00") & "/" & Year(d)
+End Function
+
+Private Function TrongO(ByVal c As Range) As Boolean
+    TrongO = (Gon(SS(c.Value)) = "")
+End Function
+
+Private Function DemTen() As Long
+    Dim r As Long, n As Long
+    For r = P0 To P1
+        If Not TrongO(Ph.Cells(r, 1)) Then n = n + 1
+    Next r
+    DemTen = n
+End Function
+
+' Kiem tra phieu. loi = loi phai sua (khong in/luu duoc), canh = nhac nho (van in duoc)
+Private Sub KiemTraPhieu(ByRef loi As String, ByRef canh As String)
+    Dim ws As Worksheet, r As Long, k As Long, ten As String, stt As String, ds As Worksheet, dsr As Long
+    Set ws = Ph
+    Set ds = ThisWorkbook.Worksheets(SH_DS)
+    loi = "": canh = ""
+    If IsEmpty(NgayPhieu()) Then loi = loi & V("  • Chưa có NGÀY TĂNG CA (ô vàng A5).\n")
+    If DemTen() = 0 Then loi = loi & V("  • Chưa chọn tên nhân viên nào.\n")
+    For r = P0 To P1
+        ten = Gon(SS(ws.Cells(r, 1).Value))
+        If ten <> "" Then
+            stt = V("  • Dòng ") & (r - P0 + 1) & " (" & ten & "): "
+            dsr = TimTenGoi(ds, ten, 0)
+            If dsr = 0 Then
+                loi = loi & stt & V("tên không có trong DANH SÁCH.\n")
+            ElseIf Giong(SS(ds.Cells(dsr, C_TT).Value), V("Nghỉ việc")) Then
+                canh = canh & stt & V("người này đang để NGHỈ VIỆC.\n")
+            End If
+            For k = P0 To r - 1
+                If Giong(SS(ws.Cells(k, 1).Value), ten) Then
+                    loi = loi & stt & V("TRÙNG tên với dòng ") & (k - P0 + 1) & ".\n"
+                    Exit For
+                End If
+            Next k
+            If TrongO(ws.Cells(r, 4)) Or TrongO(ws.Cells(r, 5)) Then canh = canh & stt & V("thiếu giờ làm việc.\n")
+            If TrongO(ws.Cells(r, 6)) Or TrongO(ws.Cells(r, 7)) Then
+                canh = canh & stt & V("thiếu giờ tăng ca.\n")
+            ElseIf ws.Cells(r, 6).Value = ws.Cells(r, 7).Value Then
+                canh = canh & stt & V("giờ tăng ca Từ = Đến.\n")
+            End If
+            If Gon(SS(ws.Cells(r, 10).Value)) = "" Then canh = canh & stt & V("thiếu lý do tăng ca.\n")
+        End If
+    Next r
+End Sub
+
+' Tra ve True neu duoc phep lam tiep
+Private Function QuaKiemTra(ByVal tieuDe As String, ByVal viec As String) As Boolean
+    Dim loi As String, canh As String
+    Application.Calculate
+    KiemTraPhieu loi, canh
+    If loi <> "" Then
+        Hoi V("CHƯA ") & viec & V(" ĐƯỢC - PHIẾU CÒN LỖI:\n────────────────────────\n\n") & loi & _
+            IIf(canh <> "", V("\nNhắc thêm:\n") & canh, "") & V("\nHãy sửa rồi bấm lại."), tieuDe, MB_OK Or MB_ICONERROR
+        QuaKiemTra = False
+        Exit Function
+    End If
+    If canh <> "" Then
+        QuaKiemTra = (Hoi(V("PHIẾU CÓ CHỖ CẦN XEM LẠI:\n────────────────────────\n\n") & canh & _
+            V("\nYES = Vẫn ") & viec & V("        NO = Quay lại sửa"), tieuDe, MB_YESNO Or MB_ICONWARNING Or MB_DEFBUTTON2) = IDYES)
+        Exit Function
+    End If
+    QuaKiemTra = True
+End Function
+
+' ---------- gop o ly do khi in ----------
+Private Sub GopLyDo(ByRef luu As Variant)
+    Dim ws As Worksheet, r As Long, s As Long
+    Set ws = Ph
+    luu = ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8)).Value
+    Application.DisplayAlerts = False
+    r = P0
+    Do While r <= P1
+        s = r
+        If Not TrongO(ws.Cells(r, 1)) Then
+            Do While r + 1 <= P1
+                If TrongO(ws.Cells(r + 1, 1)) Then Exit Do
+                If SS(ws.Cells(r + 1, 10).Value) <> SS(ws.Cells(s, 10).Value) Or SS(ws.Cells(s, 10).Value) = "" Then Exit Do
+                r = r + 1
+            Loop
+        End If
+        If r > s Then
+            ws.Range(ws.Cells(s + 1, 8), ws.Cells(r, 8)).ClearContents
+            With ws.Range(ws.Cells(s, 8), ws.Cells(r, 8))
+                .Merge
+                .WrapText = True
+                .ShrinkToFit = False
+                .VerticalAlignment = -4108
+            End With
+        End If
+        r = r + 1
+    Loop
+    Application.DisplayAlerts = True
+End Sub
+
+Private Sub BoGopLyDo(ByVal luu As Variant)
+    Dim ws As Worksheet
+    Set ws = Ph
+    Application.DisplayAlerts = False
+    With ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8))
+        .UnMerge
+        .WrapText = False
+        .ShrinkToFit = True
+        .VerticalAlignment = -4108
+        .Value = luu
+    End With
+    Application.DisplayAlerts = True
+End Sub
+
+'@@PRINT_BEGIN
+Private Sub InThat(ByVal ws As Worksheet, ByVal xemTruoc As Boolean)
+    ws.PrintOut Copies:=1, Preview:=xemTruoc
+End Sub
+'@@PRINT_END
+
+' ---------- NUT: IN PHIEU ----------
+Public Sub InPhieu()
+    Dim ws As Worksheet, tl As Long, luu As Variant, tieuDe As String
+    Set ws = Ph
+    tieuDe = V("IN PHIẾU")
+    If Not QuaKiemTra(tieuDe, V("IN")) Then Exit Sub
+    tl = Hoi(V("Phiếu ngày ") & NgayChu(NgayPhieu()) & " - " & DemTen() & V(" người.\n\nYES       = IN NGAY\nNO        = XEM TRƯỚC (rồi bấm Print trong màn xem)\nCANCEL  = Thôi"), _
+             tieuDe, MB_YESNOCANCEL Or MB_ICONQUESTION)
+    If tl <> IDYES And tl <> IDNO Then Exit Sub
+    Dim loiIn As String
+    luu = ws.Range(ws.Cells(P0, 8), ws.Cells(P1, 8)).Value
+    MoKhoa ws
+    On Error Resume Next
+    GopLyDo luu
+    If Err.Number = 0 Then InThat ws, (tl = IDNO)
+    If Err.Number <> 0 Then loiIn = Err.Description
+    Err.Clear
+    On Error GoTo 0
+    BoGopLyDo luu
+    Khoa ws
+    If loiIn <> "" Then
+        Hoi V("Lỗi khi in: ") & loiIn, tieuDe, MB_OK Or MB_ICONERROR
+        Exit Sub
+    End If
+    If Not DaLuu(NgayPhieu()) Then
+        If Hoi(V("Phiếu ngày ") & NgayChu(NgayPhieu()) & V(" CHƯA LƯU vào SỔ TĂNG CA.\n\nYES = Lưu luôn        NO = Để sau"), tieuDe, MB_YESNO Or MB_ICONQUESTION) = IDYES Then
+            GhiSo False
+        End If
+    End If
+End Sub
+
+' ---------- SO TANG CA ----------
+Private Function SoCuoi() As Long
+    Dim r As Long
+    ' dong cuoi co du lieu o cot A (do tu duoi len trong vung da dung)
+    Dim ws As Worksheet
+    Set ws = So
+    r = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
+    Do While r >= SO0
+        If Gon(SS(ws.Cells(r, 1).Value)) <> "" Then Exit Do
+        r = r - 1
+    Loop
+    If r < SO0 Then r = SO0 - 1
+    SoCuoi = r
+End Function
+
+Private Function DaLuu(ByVal d As Variant) As Boolean
+    Dim r As Long, v As Variant
+    DaLuu = False
+    If IsEmpty(d) Then Exit Function
+    For r = SO0 To SoCuoi()
+        v = So.Cells(r, 1).Value
+        If IsDate(v) Then
+            If CLng(CDate(v)) = CLng(d) Then DaLuu = True: Exit Function
+        End If
+    Next r
+End Function
+
+Private Function XoaNgayTrongSo(ByVal d As Date) As Long
+    Dim r As Long, v As Variant, n As Long
+    For r = SoCuoi() To SO0 Step -1
+        v = So.Cells(r, 1).Value
+        If IsDate(v) Then
+            If CLng(CDate(v)) = CLng(d) Then So.Rows(r).Delete: n = n + 1
+        End If
+    Next r
+    XoaNgayTrongSo = n
+End Function
+
+Private Function ThuChu(ByVal d As Date) As String
+    Select Case Weekday(d)
+        Case 1: ThuChu = V("Chủ nhật")
+        Case 2: ThuChu = V("Thứ Hai")
+        Case 3: ThuChu = V("Thứ Ba")
+        Case 4: ThuChu = V("Thứ Tư")
+        Case 5: ThuChu = V("Thứ Năm")
+        Case 6: ThuChu = V("Thứ Sáu")
+        Case Else: ThuChu = V("Thứ Bảy")
+    End Select
+End Function
+
+Private Function GioSo(ByVal tu As Variant, ByVal den As Variant) As Variant
+    Dim x As Double
+    If Not LaGio(tu) Or Not LaGio(den) Then GioSo = "": Exit Function
+    x = CDbl(den) - CDbl(tu)
+    If x < 0 Then x = x + 1
+    GioSo = Round(x * 24, 2)
+End Function
+
+Private Function LaGio(ByVal x As Variant) As Boolean
+    LaGio = False
+    If IsEmpty(x) Or IsError(x) Then Exit Function
+    If VarType(x) = vbDate Or VarType(x) = vbDouble Or VarType(x) = vbSingle Or VarType(x) = vbLong Or VarType(x) = vbInteger Or VarType(x) = vbCurrency Then LaGio = True
+End Function
+
+' hoiTruoc=True: hoi xac nhan truoc khi luu (nut LUU PHIEU)
+Private Function GhiSo(ByVal hoiTruoc As Boolean) As Boolean
+    Dim ws As Worksheet, so_ As Worksheet, d As Date, r As Long, w As Long, n As Long, gc As String, tieuDe As String, cu As Long
+    Set ws = Ph: Set so_ = So
+    tieuDe = V("LƯU PHIẾU")
+    GhiSo = False
+    d = NgayPhieu()
+    If DaLuu(d) Then
+        If Hoi(V("Sổ đã có phiếu ngày ") & NgayChu(d) & V(".\n\nYES = Thay bằng phiếu đang mở (xóa bản cũ trong sổ)\nNO   = Thôi, không lưu"), _
+               tieuDe, MB_YESNO Or MB_ICONWARNING Or MB_DEFBUTTON2) <> IDYES Then Exit Function
+    ElseIf hoiTruoc Then
+        If Hoi(V("Lưu phiếu ngày ") & NgayChu(d) & " (" & DemTen() & V(" người) vào SỔ TĂNG CA?\n\nYES = Lưu        NO = Thôi"), _
+               tieuDe, MB_YESNO Or MB_ICONQUESTION) <> IDYES Then Exit Function
+    End If
+    gc = Gon(SS(ws.Cells(GC0, 4).Value) & " " & SS(ws.Cells(GC0 + 1, 2).Value) & " " & SS(ws.Cells(GC0 + 2, 2).Value))
+    MoKhoa so_
+    cu = XoaNgayTrongSo(d)
+    w = SoCuoi() + 1
+    For r = P0 To P1
+        If Not TrongO(ws.Cells(r, 1)) Then
+            n = n + 1
+            so_.Cells(w, 1).Value = d
+            so_.Cells(w, 2).Value = ThuChu(d)
+            so_.Cells(w, 3).Value = n
+            so_.Cells(w, 4).Value = Gon(SS(ws.Cells(r, 1).Value))
+            so_.Cells(w, 5).Value = SS(ws.Cells(r, 3).Value)
+            so_.Cells(w, 6).Value = ws.Cells(r, 4).Value
+            so_.Cells(w, 7).Value = ws.Cells(r, 5).Value
+            so_.Cells(w, 8).Value = ws.Cells(r, 6).Value
+            so_.Cells(w, 9).Value = ws.Cells(r, 7).Value
+            so_.Cells(w, 10).Value = GioSo(ws.Cells(r, 6).Value, ws.Cells(r, 7).Value)
+            so_.Cells(w, 11).Value = SS(ws.Cells(r, 10).Value)
+            so_.Cells(w, 12).Value = gc
+            so_.Cells(w, 13).Value = Now
+            w = w + 1
+        End If
+    Next r
+    ' sap xep theo ngay, roi STT
+    If w - 1 > SO0 Then
+        so_.Range(so_.Cells(SO0, 1), so_.Cells(w - 1, 13)).Sort Key1:=so_.Cells(SO0, 1), Order1:=1, Key2:=so_.Cells(SO0, 3), Order2:=1, Header:=2
+    End If
+    GhiSo = True
+    Hoi V("Đã lưu ") & n & V(" người - phiếu ngày ") & NgayChu(d) & V(" vào SỔ TĂNG CA.") & _
+        IIf(cu > 0, V("\n(Đã thay ") & cu & V(" dòng cũ của ngày này.)"), ""), tieuDe, MB_OK Or MB_ICONINFO
+End Function
+
+' ---------- NUT: LUU PHIEU ----------
+Public Sub LuuPhieu()
+    If Not QuaKiemTra(V("LƯU PHIẾU"), V("LƯU")) Then Exit Sub
+    GhiSo True
+End Sub
+
+' ---------- NUT: PHIEU MOI ----------
+Public Sub PhieuMoi()
+    Dim ws As Worksheet, tl As Long, r As Long, tieuDe As String, d As Variant
+    Set ws = Ph
+    tieuDe = V("PHIẾU MỚI")
+    d = NgayPhieu()
+    If DemTen() > 0 Then
+        If Not DaLuu(d) Then
+            tl = Hoi(V("Phiếu đang mở") & IIf(IsEmpty(d), "", V(" (ngày ") & NgayChu(CDate(d)) & ")") & V(" CHƯA LƯU vào sổ.\n\nYES       = Lưu rồi làm phiếu mới\nNO        = Bỏ phiếu này, làm mới luôn\nCANCEL  = Thôi"), _
+                     tieuDe, MB_YESNOCANCEL Or MB_ICONWARNING Or MB_DEFBUTTON3)
+            If tl = IDYES Then
+                If Not QuaKiemTra(V("LƯU PHIẾU"), V("LƯU")) Then Exit Sub
+                If Not GhiSo(False) Then Exit Sub
+            ElseIf tl <> IDNO Then
+                Exit Sub
+            End If
+        Else
+            If Hoi(V("Xóa phiếu đang mở để làm phiếu mới?\n(Phiếu này đã lưu trong sổ.)\n\nYES = Làm mới        NO = Thôi"), tieuDe, MB_YESNO Or MB_ICONQUESTION) <> IDYES Then Exit Sub
+        End If
+    End If
+    MoKhoa ws
+    For r = P0 To P1
+        ws.Cells(r, 1).ClearContents
+        ws.Cells(r, 4).ClearContents
+        ws.Cells(r, 5).Formula = "=IF(D" & r & "="""","""",MOD(D" & r & "+9/24,1))"
+        ws.Range(ws.Cells(r, 6), ws.Cells(r, 8)).ClearContents
+    Next r
+    ws.Cells(GC0, 4).ClearContents
+    ws.Cells(GC0 + 1, 2).ClearContents
+    ws.Cells(GC0 + 2, 2).ClearContents
+    ws.Range(O_NGAY).Value = Date
+    Khoa ws
+    On Error Resume Next
+    ws.Activate
+    ws.Cells(P0, 1).Select
+    On Error GoTo 0
+    Hoi V("Đã tạo phiếu mới, ngày ") & NgayChu(Date) & V(" (hôm nay).\n\nNgày khác thì gõ lại ở ô vàng A5.\nChọn tên ở cột A (ô vàng)."), tieuDe, MB_OK Or MB_ICONINFO
 End Sub

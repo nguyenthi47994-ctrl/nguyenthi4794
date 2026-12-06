@@ -9,7 +9,7 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.protection import SheetProtection
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
@@ -261,7 +261,7 @@ def sheet_phieu(wb, ngay, mau):
     ws = wb.create_sheet("PHIEU TANG CA", 1)
     ws.sheet_properties.tabColor = "C55A11"
     ws.sheet_view.showGridLines = False
-    widths = {"A": 17, "B": 6, "C": 27, "D": 9, "E": 9, "F": 9, "G": 9, "H": 33, "I": 3, "J": 20}
+    widths = {"A": 17, "B": 6, "C": 27, "D": 9, "E": 9, "F": 9, "G": 9, "H": 33, "I": 3, "J": 20, "K": 30}
     for k, w in widths.items():
         ws.column_dimensions[k].width = w
     ws.column_dimensions["J"].hidden = True
@@ -479,13 +479,80 @@ def sheet_phieu(wb, ngay, mau):
     return ws
 
 
+
+def sheet_so(wb):
+    ws = wb.create_sheet("SO TANG CA", 2)
+    ws.sheet_properties.tabColor = "7030A0"
+    ws.sheet_view.showGridLines = False
+    cols = [("Ngày", 12), ("Thứ", 10), ("STT", 6), ("Tên gọi", 12), ("Họ và tên", 26), ("Làm từ", 9), ("Làm đến", 9),
+            ("TC từ", 9), ("TC đến", 9), ("Số giờ TC", 9), ("Lý do tăng ca", 34), ("Ghi chú phiếu", 26), ("Lưu lúc", 16)]
+    from openpyxl.utils import get_column_letter as CL
+    for i, (t, w) in enumerate(cols, 1):
+        ws.column_dimensions[CL(i)].width = w
+    ws.merge_cells("A1:M1")
+    c = ws["A1"]
+    c.value = "SỔ TĂNG CA  –  TỔ TƯƠI SỐNG"
+    c.font = f(18, True, "FFFFFF")
+    c.fill = PatternFill("solid", fgColor="7030A0")
+    c.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 32
+    ws.merge_cells("A2:M2")
+    ws["A2"].value = ("Tự ghi khi bấm LƯU PHIẾU ở sheet PHIẾU TĂNG CA (mỗi người 1 dòng). "
+                      "Bấm mũi tên ở dòng tiêu đề để lọc theo ngày / tên.")
+    ws["A2"].font = f(11, False, "7F7F7F", True)
+    ws["A2"].alignment = Alignment(horizontal="center")
+    ws["A3"].value = '="Tổng: "&COUNTA(A5:A20000)&" dòng"'
+    ws["A3"].font = f(12, True, "7030A0")
+    ws.merge_cells("A3:C3")
+    ws["I3"].value = "Cộng giờ:"
+    ws["I3"].font = f(12, True, "7030A0")
+    ws["I3"].alignment = Alignment(horizontal="right")
+    ws["J3"].value = "=SUBTOTAL(9,J5:J20000)"
+    ws["J3"].font = f(12, True, "7030A0")
+    ws["J3"].number_format = "0.0#"
+    ws["J3"].alignment = Alignment(horizontal="center")
+    ws["K3"].value = "(cộng theo dòng đang lọc)"
+    ws["K3"].font = f(10, False, "7F7F7F", True)
+    for i, (t, w) in enumerate(cols, 1):
+        c = ws.cell(4, i, t)
+        c.font = f(12, True, "FFFFFF")
+        c.fill = PatternFill("solid", fgColor="8E5CC2")
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.border = BOX
+    ws.row_dimensions[4].height = 30
+    fmt = {1: "dd/mm/yyyy", 6: GIO_FMT, 7: GIO_FMT, 8: GIO_FMT, 9: GIO_FMT, 10: "0.0#", 13: "dd/mm/yyyy hh:mm"}
+    for r in range(5, 1005):
+        for i in range(1, 14):
+            c = ws.cell(r, i)
+            c.font = f(12, i == 5)
+            c.alignment = Alignment(horizontal="left" if i in (4, 5, 11, 12) else "center", vertical="center",
+                                    indent=1 if i in (4, 5, 11, 12) else 0)
+            if i in fmt:
+                c.number_format = fmt[i]
+    ws.conditional_formatting.add("A5:M20000", FormulaRule(
+        formula=['AND($A5<>"",MOD(DAY($A5),2)=0)'], fill=PatternFill("solid", bgColor="EDE4F5"),
+        border=Border(left=thin, right=thin, top=thin, bottom=thin), stopIfTrue=True))
+    ws.conditional_formatting.add("A5:M20000", FormulaRule(
+        formula=['$A5<>""'], border=Border(left=thin, right=thin, top=thin, bottom=thin), stopIfTrue=True))
+    ws.auto_filter.ref = "A4:M4"
+    ws.freeze_panes = "A5"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_title_rows = "4:4"
+    return ws
+
+
 def build_bas(src_path, dst_path, test=False):
     src = open(src_path, encoding="utf-8").read()
     if test:
         a, b = src.index("'@@HOI_BEGIN"), src.index("'@@HOI_END")
         src = src[:a] + open(os.path.join(HERE, "test_stub.bas"), encoding="utf-8").read() + src[b + len("'@@HOI_END"):]
-        a, b = src.index("'@@NHAP_BEGIN"), src.index("'@@NHAP_END")
-        src = src[:a] + src[b + len("'@@NHAP_END"):]
+        for tag in ("NHAP", "PRINT"):
+            a, b = src.index(f"'@@{tag}_BEGIN"), src.index(f"'@@{tag}_END")
+            src = src[:a] + src[b + len(f"'@@{tag}_END"):]
 
     def esc(m):
         out = []
@@ -516,6 +583,7 @@ def main(goc, out, test=False):
     sheet_ly_do(wb)
     ngay, mau = doc_phieu_mau(goc, ds)
     sheet_phieu(wb, ngay, mau)
+    sheet_so(wb)
     sheet_tinh_toan(wb)
     from openpyxl.workbook.defined_name import DefinedName
     pa = DefinedName("_xlnm.Print_Area", localSheetId=0,
@@ -533,6 +601,12 @@ def main(goc, out, test=False):
         nut(ws, "B", 2, 4, 190, "+   THÊM NHÂN SỰ", "ThemNhanSu", "2E7D32"),
         nut(ws, "C", 2, 120, 190, "×   XÓA NHÂN SỰ", "XoaNhanSu", "C62828"),
     ]}
+    wp = wb["PHIEU TANG CA"]
+    btn["PHIEU TANG CA"] = [
+        nut(wp, "K", 9, 14, 200, "IN PHIẾU", "InPhieu", "1F4E78"),
+        nut(wp, "K", 12, 14, 200, "LƯU PHIẾU VÀO SỔ", "LuuPhieu", "2E7D32"),
+        nut(wp, "K", 15, 14, 200, "PHIẾU MỚI", "PhieuMoi", "C55A11"),
+    ]
     make_xlsm(xlsx, vbin, btn, wb, out)
     print("Da tao:", out, "-", len(ds), "nguoi")
 

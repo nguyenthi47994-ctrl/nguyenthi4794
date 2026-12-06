@@ -42,3 +42,13 @@ Private Function Nhap(ByVal noiDung As String, ByVal tieuDe As String, ByVal mac
         Nhap = a
     End If
 End Function
+
+Private Sub InThat(ByVal ws As Worksheet, ByVal xemTruoc As Boolean)
+    Dim r As Long, t As String
+    For r = 11 To 25
+        If ws.Cells(r, 8).MergeCells Then
+            If ws.Cells(r, 8).MergeArea.Row = r Then t = t & ws.Cells(r, 8).MergeArea.Address(False, False) & "=" & ws.Cells(r, 8).Value & ";"
+        End If
+    Next r
+    gLog = gLog & "[IN xem=" & xemTruoc & "] GOP:" & t & Chr(10) & "~~" & Chr(10)
+End Sub
