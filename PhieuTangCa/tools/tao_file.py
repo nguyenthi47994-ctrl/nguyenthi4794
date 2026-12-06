@@ -9,7 +9,7 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.protection import SheetProtection
 
-VERSION = "v1.0"
+VERSION = "v1.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
@@ -203,6 +203,282 @@ def sheet_ly_do(wb):
     return ws
 
 
+
+P0, P1 = 11, 25          # 15 dong phieu
+GIO_FMT = 'hh"H"mm'
+
+
+def doc_phieu_mau(path, ds):
+    """Lay phieu mau tu sheet ngay (vd 06.12) cua file goc -> [(ten goi, vao, tc_tu, tc_den, ly do)]"""
+    import datetime as dt
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ten_cu = [s for s in wb.sheetnames if s != "Danh sách"]
+    if not ten_cu:
+        return None, []
+    ws = wb[ten_cu[0]]
+    theo_ht = {ht.lower(): ten for ten, ht in ds}
+
+    def gio(v):
+        if isinstance(v, dt.time):
+            return v
+        m = re.match(r"\s*(\d{1,2})\s*[Hh:]\s*(\d{0,2})", str(v or ""))
+        return dt.time(int(m.group(1)) % 24, int(m.group(2) or 0)) if m else None
+    ngay = ws["G4"].value if isinstance(ws["G4"].value, dt.datetime) else None
+    out = []
+    for r in range(11, ws.max_row + 1):
+        ht = gon(ws.cell(r, 2).value)
+        if not ht:
+            break
+        out.append((theo_ht.get(ht.lower(), ht), gio(ws.cell(r, 3).value), gio(ws.cell(r, 5).value),
+                    gio(ws.cell(r, 6).value), gon(ws.cell(r, 7).value)))
+    return ngay, out
+
+
+def sheet_tinh_toan(wb):
+    """Sheet an: danh sach ten goi DANG LAM va ly do (gon, khong dong trong) cho o chon."""
+    ws = wb.create_sheet("TINH TOAN")
+    ws.sheet_state = "hidden"
+    ws["A4"], ws["B4"], ws["C4"], ws["D4"] = "Tên gọi đang làm", "Đếm", "Lý do", "Đếm"
+    for i in range(DS0, DS1 + 1):
+        ws[f"B{i}"] = (f"=IF(AND('DANH SACH'!D{i}=\"Đang làm\",TRIM('DANH SACH'!B{i})<>\"\"),"
+                       f"MAX(B${DS0 - 1}:B{i - 1})+1,\"\")")
+        ws[f"A{i}"] = f"=IFERROR(INDEX('DANH SACH'!$B${DS0}:$B${DS1},MATCH(ROW()-{DS0 - 1},$B${DS0}:$B${DS1},0)),\"\")"
+    ws[f"B{DS0 - 1}"] = 0
+    for i in range(LD0 + 1, LD0 + 1 + (LD1 - LD0 + 1)):
+        src = i - 1
+        ws[f"D{i}"] = f"=IF(TRIM('LY DO'!B{src})<>\"\",MAX(D${LD0}:D{i - 1})+1,\"\")"
+        ws[f"C{i}"] = f"=IFERROR(INDEX('LY DO'!$B${LD0}:$B${LD1},MATCH(ROW()-{LD0},$D${LD0 + 1}:$D${LD1 + 1},0)),\"\")"
+    ws[f"D{LD0}"] = 0
+    from openpyxl.workbook.defined_name import DefinedName
+    wb.defined_names["DS_DANGLAM"] = DefinedName(
+        "DS_DANGLAM", attr_text=f"OFFSET('TINH TOAN'!$A${DS0},0,0,MAX(1,COUNTIF('TINH TOAN'!$A${DS0}:$A${DS1},\"?*\")),1)")
+    wb.defined_names["DS_LYDO"] = DefinedName(
+        "DS_LYDO", attr_text=f"OFFSET('TINH TOAN'!$C${LD0 + 1},0,0,MAX(1,COUNTIF('TINH TOAN'!$C${LD0 + 1}:$C${LD1 + 1},\"?*\")),1)")
+    return ws
+
+
+def sheet_phieu(wb, ngay, mau):
+    ws = wb.create_sheet("PHIEU TANG CA", 1)
+    ws.sheet_properties.tabColor = "C55A11"
+    ws.sheet_view.showGridLines = False
+    widths = {"A": 17, "B": 6, "C": 27, "D": 9, "E": 9, "F": 9, "G": 9, "H": 33, "I": 3, "J": 20}
+    for k, w in widths.items():
+        ws.column_dimensions[k].width = w
+    ws.column_dimensions["J"].hidden = True
+    VANG = PatternFill("solid", fgColor="FFF2CC")
+    den = Side(style="thin", color="000000")
+    dam = Side(style="medium", color="000000")
+    unlock = openpyxl.styles.Protection(locked=False)
+    C = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    def put(ref, val, font, align=C, merge=None):
+        if merge:
+            ws.merge_cells(merge)
+        ws[ref].value = val
+        ws[ref].font = font
+        ws[ref].alignment = align
+        return ws[ref]
+
+    # --- vung nhap (cot A, khong in) ---
+    put("A1", "◄ VÙNG NHẬP\n(không in)", f(10, True, "C55A11"))
+    ws.row_dimensions[1].height = 30
+    put("A3", "NGÀY TĂNG CA ▼", f(11, True, "FFFFFF")).fill = PatternFill("solid", fgColor="C55A11")
+    d = ws["A5"]
+    d.value = ngay
+    d.number_format = "dd/mm/yyyy"
+    d.font = f(13, True, "C00000")
+    d.alignment = C
+    d.fill = VANG
+    d.protection = unlock
+    d.border = Border(left=dam, right=dam, top=dam, bottom=dam)
+    put("A6", '=IF(ISNUMBER(A5),CHOOSE(WEEKDAY(A5),"Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"),IF(A5="","◄ gõ ngày","⚠ ngày sai"))',
+        f(11, True, "1F4E78"))
+    put("A7", "Xem đúng ngày, tháng ở dòng trên phiếu", f(9, False, "7F7F7F", True))
+    ws.row_dimensions[7].height = 26
+    put("A9", "CHỌN TÊN ▼", f(11, True, "FFFFFF"), merge="A9:A10").fill = PatternFill("solid", fgColor="C55A11")
+
+    # --- dau phieu ---
+    put("B1", "CÔNG TY CỔ PHẦN", f(12, True), merge="B1:D1")
+    put("B2", "VIỆT NAM KỸ NGHỆ SÚC SẢN", f(12, True), merge="B2:D2")
+    put("B3", "KHO VẬN", Font(name=FONT, size=12, bold=True, underline="single"), merge="B3:D3")
+    put("F3", '=IF(ISNUMBER(A5),A6&", ngày "&TEXT(DAY(A5),"00")&" tháng "&TEXT(MONTH(A5),"00")&" năm "&YEAR(A5),"Ngày ..... tháng ..... năm ........")',
+        f(12, False, "000000", True), merge="F3:H3")
+    ws.row_dimensions[4].height = 10
+    put("B5", "PHIẾU TĂNG CA", f(22, True), merge="B5:H5")
+    ws.row_dimensions[5].height = 36
+    put("B6", '=IF(ISNUMBER(A5),"Ngày tăng ca: "&TEXT(DAY(A5),"00")&"/"&TEXT(MONTH(A5),"00")&"/"&YEAR(A5),"")',
+        f(13, True), merge="B6:H6")
+    ws.row_dimensions[6].height = 22
+    put("B7", "Tổ công tác:  Tổ Tươi Sống", f(13, True), Alignment(horizontal="left", vertical="center"), merge="B7:E7")
+    put("F7", f'="Số người tăng ca:  "&COUNTIF(A{P0}:A{P1},"?*")', f(13, True),
+        Alignment(horizontal="right", vertical="center"), merge="F7:H7")
+    ws.row_dimensions[7].height = 22
+    ws.row_dimensions[8].height = 8
+
+    # --- tieu de bang ---
+    hdr = f(12, True)
+    put("B9", "STT", hdr, merge="B9:B10")
+    put("C9", "Họ và tên nhân viên", hdr, merge="C9:C10")
+    put("D9", "Thời gian làm việc", hdr, merge="D9:E9")
+    put("F9", "Thời gian tăng ca", hdr, merge="F9:G9")
+    put("H9", "Lý do tăng ca", hdr, merge="H9:H10")
+    for k, t in zip("DEFG", ("Từ", "Đến", "Từ", "Đến")):
+        put(f"{k}10", t, hdr)
+    for r in (9, 10):
+        ws.row_dimensions[r].height = 22
+        for k in "BCDEFGH":
+            ws[f"{k}{r}"].border = Border(left=den, right=den, top=den, bottom=den)
+            ws[f"{k}{r}"].fill = PatternFill("solid", fgColor="D9E1F2")
+    for r in (9, 10):
+        ws[f"A{r}"].border = Border(left=den, right=den, top=den, bottom=den)
+
+    # --- 15 dong ---
+    for r in range(P0, P1 + 1):
+        ws.row_dimensions[r].height = 25
+        last = (r == P1)
+        a = ws[f"A{r}"]
+        a.fill = VANG
+        a.protection = unlock
+        a.font = f(13, True)
+        a.alignment = C
+        a.border = Border(left=den, right=dam, top=den, bottom=den)
+        ws[f"B{r}"] = f'=IF(TRIM(A{r})="","",COUNTIF(A${P0}:A{r},"?*"))'
+        ws[f"C{r}"] = (f'=IF(TRIM(A{r})="","",IFERROR(INDEX(\'DANH SACH\'!$C${DS0}:$C${DS1},'
+                       f'MATCH(TRIM(A{r}),\'DANH SACH\'!$B${DS0}:$B${DS1},0)),"⚠ Không có trong danh sách"))')
+        ws[f"E{r}"] = f'=IF(D{r}="","",MOD(D{r}+9/24,1))'
+        ws[f"J{r}"] = (f'=IF(TRIM(A{r})="","",IF(TRIM(H{r})<>"",TRIM(H{r}),IF(TRIM(A{r - 1})="","",J{r - 1})))'
+                       if r > P0 else f'=IF(TRIM(A{r})="","",TRIM(H{r}))')
+        for k in "BCDEFGH":
+            c = ws[f"{k}{r}"]
+            c.font = f(13, k == "C")
+            c.alignment = Alignment(horizontal="left" if k == "C" else "center", vertical="center",
+                                    indent=1 if k == "C" else 0, shrink_to_fit=(k in "CH"))
+            if k == "H":
+                c.alignment = Alignment(horizontal="left", vertical="center", indent=1, shrink_to_fit=True)
+                c.border = Border(left=den, right=den, bottom=den if last else None)
+            else:
+                c.border = Border(left=den, right=den, top=den, bottom=den)
+            if k in "DEFG":
+                c.number_format = GIO_FMT
+            if k in "DEFGH":
+                c.protection = unlock
+    for r in range(P0, P1 + 1):
+        ws[f"H{r}"].border = Border(left=den, right=den, top=den if r == P0 else None, bottom=den if r == P1 else None)
+
+    # --- ghi chu ---
+    gr = P1 + 2
+    put(f"B{gr}", "Ghi chú:", f(12, True, "000000", True), Alignment(horizontal="left", vertical="top"), merge=f"B{gr}:C{gr}")
+    for r in range(gr, gr + 3):
+        k0 = "D" if r == gr else "B"
+        gc = put(f"{k0}{r}", None, f(12, False, "000000", True),
+                 Alignment(horizontal="left", vertical="center", shrink_to_fit=True), merge=f"{k0}{r}:H{r}")
+        ws.row_dimensions[r].height = 21
+        for k in "BCDEFGH"[("BCDEFGH".index(k0)):]:
+            ws[f"{k}{r}"].border = Border(bottom=Side(style="dotted", color="000000"))
+            ws[f"{k}{r}"].protection = unlock
+    ws[f"A{gr}"].value = "◄ ghi chú thêm (nếu có)"
+    ws[f"A{gr}"].font = f(9, False, "7F7F7F", True)
+    ws[f"A{gr}"].alignment = C
+
+    # --- chu ky ---
+    kr = gr + 4
+    ws.row_dimensions[kr - 1].height = 10
+    for rng, t in (("B{0}:C{0}", "NGƯỜI LẬP PHIẾU"), ("D{0}:F{0}", "TỔ TRƯỞNG"), ("G{0}:H{0}", "BAN QUẢN ĐỐC")):
+        a1 = rng.format(kr).split(":")[0]
+        put(a1, t, f(12, True), merge=rng.format(kr))
+        a2 = rng.format(kr + 1).split(":")[0]
+        put(a2, "(Ký, ghi rõ họ tên)", f(11, False, "000000", True), merge=rng.format(kr + 1))
+        a3 = rng.format(kr + 6).split(":")[0]
+        c = put(a3, None, f(12, True), merge=rng.format(kr + 6))
+        c.protection = unlock
+        for k in "BCDEFGH":
+            ws[f"{k}{kr + 6}"].protection = unlock
+    for r in range(kr + 2, kr + 6):
+        ws.row_dimensions[r].height = 18
+    ws[f"A{kr + 6}"].value = "◄ gõ họ tên người ký (giữ lại cho phiếu sau)"
+    ws[f"A{kr + 6}"].font = f(9, False, "7F7F7F", True)
+    ws[f"A{kr + 6}"].alignment = C
+    ws.row_dimensions[kr + 6].height = 30
+    cuoi = kr + 6
+
+    # --- du lieu mau ---
+    for k, (ten, vao, tu, den_, ld) in enumerate(mau[:P1 - P0 + 1]):
+        r = P0 + k
+        ws[f"A{r}"] = ten
+        ws[f"D{r}"] = vao
+        ws[f"F{r}"] = tu
+        ws[f"G{r}"] = den_
+        ws[f"H{r}"] = ld or None
+
+    # --- chon ten / ly do / gio ---
+    dv = DataValidation(type="list", formula1="DS_DANGLAM", allow_blank=True, showErrorMessage=True,
+                        errorTitle="Tên gọi", error="Chọn tên trong danh sách (người ĐANG LÀM ở sheet DANH SACH).")
+    dv.add(f"A{P0}:A{P1}")
+    dv2 = DataValidation(type="list", formula1="DS_LYDO", allow_blank=True, showErrorMessage=False)
+    dv2.add(f"H{P0}:H{P1}")
+    dv3 = DataValidation(type="time", operator="between", formula1="0", formula2="0.999305555555556",
+                         allow_blank=True, showErrorMessage=True, errorTitle="Giờ sai",
+                         error="Gõ giờ có dấu hai chấm, ví dụ:  19:00   7:30   16:30")
+    dv3.add(f"D{P0}:G{P1}")
+    dv4 = DataValidation(type="date", operator="between", formula1="36526", formula2="73051", allow_blank=True,
+                         showErrorMessage=True, errorTitle="Ngày sai", error="Gõ ngày, ví dụ: 06/12/2026")
+    dv4.add("A5")
+    for x in (dv, dv2, dv3, dv4):
+        ws.add_data_validation(x)
+
+    # --- to mau canh bao (chi hien tren may, in trang den khong ra mau) ---
+    rg = f"A{P0}:A{P1}"
+    ws.conditional_formatting.add(rg, FormulaRule(
+        formula=[f'AND(TRIM(A{P0})<>"",COUNTIF($A${P0}:$A${P1},A{P0})>1)'],
+        fill=PatternFill("solid", bgColor="FFC7CE"), font=Font(color="9C0006", bold=True), stopIfTrue=True))
+    ws.conditional_formatting.add(rg, FormulaRule(
+        formula=[f'AND(TRIM(A{P0})<>"",COUNTIFS(\'DANH SACH\'!$B${DS0}:$B${DS1},TRIM(A{P0}),\'DANH SACH\'!$D${DS0}:$D${DS1},"Nghỉ việc")>0)'],
+        fill=PatternFill("solid", bgColor="F8CBAD"), stopIfTrue=True))
+    ws.conditional_formatting.add(f"C{P0}:C{P1}", FormulaRule(
+        formula=[f'LEFT(C{P0},1)="⚠"'], font=Font(color="C00000", bold=True, italic=True), stopIfTrue=True))
+    ws.conditional_formatting.add(f"D{P0}:D{P1}", FormulaRule(
+        formula=[f'AND(TRIM($A{P0})<>"",D{P0}="")'], fill=PatternFill("solid", bgColor="FFE699")))
+    ws.conditional_formatting.add(f"F{P0}:G{P1}", FormulaRule(
+        formula=[f'AND(TRIM($A{P0})<>"",F{P0}="")'], fill=PatternFill("solid", bgColor="FFE699")))
+    # ly do: dong lien nhau cung ly do (hoac de trong) -> an chu, bo vach ngang => nhin nhu 1 o gop
+    # moi quy tac ghi du canh vien (Excel va LibreOffice hieu giong nhau), dung o quy tac dau tien dung
+    T = Side(style="thin", color="000000")
+    RED = PatternFill("solid", bgColor="FFC7CE")
+    WH = Font(color="FFFFFF")
+    for rg, r, r0, cuoi_bang in ((f"H{P0}", P0, None, False), (f"H{P0 + 1}:H{P1 - 1}", P0 + 1, P0, False),
+                                  (f"H{P1}", P1, P1 - 1, True)):
+        B = T if cuoi_bang else None
+        thieu = f'AND(TRIM($A{r})<>"",$J{r}="")'
+        ws.conditional_formatting.add(rg, FormulaRule(formula=[thieu], fill=RED,
+                                      border=Border(left=T, right=T, top=T, bottom=B), stopIfTrue=True))
+        if r0:
+            noi = f'AND(TRIM($A{r})<>"",TRIM($A{r0})<>"",$J{r}=$J{r0},$J{r}<>"")'
+            ws.conditional_formatting.add(rg, FormulaRule(formula=[noi], font=WH,
+                                          border=Border(left=T, right=T, bottom=B), stopIfTrue=True))
+            ws.conditional_formatting.add(rg, FormulaRule(formula=[f"NOT({noi})"],
+                                          border=Border(left=T, right=T, top=T, bottom=B), stopIfTrue=True))
+
+    # --- in A4 doc, trang den ---
+    ws.print_area = f"B1:H{cuoi}"
+    ws.page_setup.orientation = "portrait"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1
+    ws.page_setup.blackAndWhite = True
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    ws.page_margins.left = 0.6
+    ws.page_margins.right = 0.5
+    ws.page_margins.top = 0.6
+    ws.page_margins.bottom = 0.5
+    ws.protection = SheetProtection(sheet=True, objects=True, scenarios=True,
+                                    formatCells=True, formatColumns=True, formatRows=True,
+                                    selectLockedCells=False, selectUnlockedCells=False)
+    ws.sheet_view.selection[0].activeCell = f"A{P0}"
+    ws.sheet_view.selection[0].sqref = f"A{P0}"
+    return ws
+
+
 def build_bas(src_path, dst_path, test=False):
     src = open(src_path, encoding="utf-8").read()
     if test:
@@ -238,6 +514,9 @@ def main(goc, out, test=False):
     wb = openpyxl.Workbook()
     sheet_danh_sach(wb, ds)
     sheet_ly_do(wb)
+    ngay, mau = doc_phieu_mau(goc, ds)
+    sheet_phieu(wb, ngay, mau)
+    sheet_tinh_toan(wb)
     from openpyxl.workbook.defined_name import DefinedName
     pa = DefinedName("_xlnm.Print_Area", localSheetId=0,
                      attr_text=f"OFFSET('DANH SACH'!$A$1,0,0,4+MAX(1,COUNTIF('DANH SACH'!$C${DS0}:$C${DS1},\"?*\")),5)")
